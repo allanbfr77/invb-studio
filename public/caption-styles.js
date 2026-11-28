@@ -138,6 +138,20 @@
     for (const ch of normWord(t)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
     return h % 2 ? style.kc2 : style.kc;
   };
+  // Medidas de cada fonte TIRADAS DO PRÓPRIO libass (o desenho do ffmpeg), em fração do "tamanho" do ASS:
+  // k = quanto do tamanho vira "em" (a prévia multiplica por isso), c/x = altura das maiúsculas/minúsculas,
+  // b = da âncora de baixo (\an2) até a base das letras, g = quanto o descendente desce; dh = descendente da caixa
+  // no navegador (em), para a prévia alinhar igual.
+  const VDEF = { k: 0.68, c: 0.48, x: 0.35, b: 0.25, g: 0.14, dh: 0.25 };
+  const vm = (font, italic) =>
+    (METRICS && METRICS['#v'] && ((italic && METRICS['#v'][font + '|i']) || METRICS['#v'][font])) || VDEF;
+  /** No ASS (libass), o "tamanho" da letra é a altura da caixa da fonte (ascendente + descendente), não o "em" do
+   *  navegador. emK(fonte) = quanto do tamanho vira "em": a prévia multiplica por isso para mostrar igual ao vídeo. */
+  const emK = (font) => vm(font).k || VDEF.k;
+  /** Faixa preta embaixo vale? layout: 'painel' (sempre), 'full' (nunca) ou 'auto' (o estilo da legenda decide:
+   *  "Frase que se revela" traz a faixa junto, como no modelo da equipe). */
+  const panelOn = (layout, cap) =>
+    layout === 'painel' || (layout !== 'full' && !!(cap && cap.on !== false && resolve(cap).panel));
   /** Largura de um texto, em múltiplos do tamanho da fonte (com as medidas reais quando há). */
   const textW = (font, text, upper, italic) => {
     const s = upper ? String(text || '').toUpperCase() : String(text || '');
@@ -620,6 +634,7 @@
         chunk: 5,
         wm: true,
         align: 'left',
+        panel: true,
         anim: 'blur',
         color: '#ffffff',
         ow: 0,
@@ -908,6 +923,9 @@
     lum,
     contrast,
     textW,
+    panelOn,
+    vm,
+    emK,
     kwColor,
     setMetrics,
     withWords,

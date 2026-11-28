@@ -1,7 +1,7 @@
 /* INVB Studio — editor do corte: o painel da esquerda (formato, imagem, velocidade, sincronia, remover trecho e remover música).
    Parte de public/editor/editor.js; recebe o objeto "shared" com o estado e as funções das outras partes. */
 (function () {
-  const { $, FORMATS, FORMAT_ICON, $$ } = window.ClipEditorParts.base;
+  const { $, FORMATS, FORMAT_ICON, $$, CSx } = window.ClipEditorParts.base;
 
   window.ClipEditorParts.left = function (shared) {
     const {
@@ -96,7 +96,7 @@
               `<div class="dlx-fmts">${FORMATS.map((f) => `<button class="dlx-fmt" data-f="${f[0]}" aria-pressed="${st.format === f[0]}"><span class="ic"><i style="width:${FORMAT_ICON[f[0]][0]}px;height:${FORMAT_ICON[f[0]][1]}px"></i></span>${f[1]}</button>`).join('')}</div>
           <p class="dlx-sub">${st.format === 'orig' ? 'Sai no tamanho original do vídeo' : 'Recorta o vídeo · ' + outSize()}</p>
           ${frame}${zoomUi}
-          ${f[2] && f[2] < f[3] ? `<div class="dlx-row" style="margin-top:10px"><div><b>Faixa preta embaixo</b><small>O pregador em cima e o texto no preto (esconde o púlpito e o chão)</small></div>${sw('dx-panel', st.layout === 'painel')}</div>` : ''}
+          ${f[2] && f[2] < f[3] ? `<div class="dlx-row" style="margin-top:10px"><div><b>Faixa preta embaixo</b><small>O pregador em cima e o texto no preto (esconde o púlpito e o chão)</small></div>${sw('dx-panel', CSx.panelOn(st.layout, st.cap))}</div>` : ''}
           <label class="dlx-check" style="margin-top:10px"><input type="checkbox" id="dx-fdef" ${isDef ? 'checked' : ''}> Usar ${esc(fmtObj()[1])} nos cortes novos</label>`,
             ),
         isAud
@@ -211,7 +211,7 @@
       const pnl = $('#dx-panel', L);
       if (pnl)
         pnl.onclick = () => {
-          st.layout = st.layout === 'painel' ? 'full' : 'painel';
+          st.layout = CSx.panelOn(st.layout, st.cap) ? 'full' : 'painel';
           commit();
           layoutStage();
           if (shared.applyFx) shared.applyFx();

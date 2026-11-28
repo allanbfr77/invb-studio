@@ -106,9 +106,11 @@
         const t = ws[0].t.replace(/[.,;:!?…]+$/, '');
         let f = 2;
         if (style._W && style._fs) {
-          const wpx = CSx.textW(style.kf || style.font, t, true, style.ki) * style._fs * f;
+          const wpx =
+            CSx.textW(style.kf || style.font, t, true, style.ki) * style._fs * f * CSx.emK(style.kf || style.font);
           if (wpx > style._W * 0.86) f *= (style._W * 0.86) / wpx;
         }
+        f *= CSx.emK(style.kf || style.font) / CSx.emK(style.font);
         return `<span class="cap-blurin" style="${base};font-size:${f}em;font-family:'${style.kf || style.font}';text-transform:uppercase;${style.ki ? 'font-style:italic;' : ''}color:${style.kc || style.color}">${t}</span>`;
       }
       return `<span style="${base};font-size:.62em">${ws.map((w) => w.t).join(' ')}</span>`;
@@ -131,9 +133,16 @@
         (isKw && style.kf && !style.kwPop ? 1.15 : 1);
       // uma palavra por vez: diminui a palavra longa que passaria da borda (a mesma conta da exportação)
       if (style.mode === 'words1' && style._W && style._fs) {
-        const wpx = CSx.textW(isKw && style.kf ? style.kf : style.font, w.t, style.upper) * style._fs * f * 1.06;
+        const wpx =
+          CSx.textW(isKw && style.kf ? style.kf : style.font, w.t, style.upper) *
+          style._fs *
+          CSx.emK(isKw && style.kf ? style.kf : style.font) *
+          f *
+          1.06;
         if (wpx > style._W * 0.88) f *= (style._W * 0.88) / wpx;
       }
+      // na segunda fonte, o "em" é outro (o tamanho do ASS é a caixa de cada fonte)
+      if (isKw && style.kf) f *= CSx.emK(style.kf) / CSx.emK(style.font);
       if (f !== 1) css += (css ? ';' : '') + `font-size:${f}em`;
       // quique: a palavra falada entra pequena, passa do tamanho e assenta (igual à exportação)
       if (isKw && style.kf)
@@ -755,7 +764,7 @@
       format: e.format || 'orig',
       crop: e.crop || { x: 0.5, y: 0.5 },
       zoom: e.zoom || 1,
-      layout: e.layout === 'painel' ? 'painel' : 'full',
+      layout: ['painel', 'full'].includes(e.layout) ? e.layout : 'auto',
       bw: !!e.bw,
       hq: !!e.hq,
       removePauses: false,

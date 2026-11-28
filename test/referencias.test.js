@@ -32,7 +32,24 @@ test('frase que se revela: alinhada à esquerda, no topo da faixa preta, palavra
   const ev = a.split('\n').filter((l) => l.startsWith('Dialogue: 1,'));
   assert.ok(ev.some((l) => /\\blur14\\alpha&H90&\\t\(0,220,\\blur0\\alpha&H00&\)/.test(l)));
   assert.equal(cleanOpts({ layout: 'painel' }).layout, 'painel');
-  assert.equal(cleanOpts({ layout: 'x' }).layout, 'full');
+  assert.equal(cleanOpts({ layout: 'x' }).layout, 'auto');
+  // "auto": o estilo decide — a Frase que se revela traz a faixa preta junto; "full" desliga
+  const auto = ass({ style: 'Referência/Frase que se revela' });
+  assert.equal(
+    auto
+      .split('\n')
+      .find((l) => l.startsWith('Style: Default'))
+      .split(',')[18],
+    '7',
+  );
+  const off = ass({ style: 'Referência/Frase que se revela' }, { layout: 'full' });
+  assert.equal(
+    off
+      .split('\n')
+      .find((l) => l.startsWith('Style: Default'))
+      .split(',')[18],
+    '1',
+  );
 });
 
 test('palavra gigante: texto corrido pequeno, palavra-chave sozinha em Anton inclinada e maiúscula', () => {

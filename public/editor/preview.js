@@ -291,7 +291,7 @@
         shared.capKey = null; // a próxima frase entra com a animação
         return;
       }
-      const painel = st.layout === 'painel',
+      const painel = CSx.panelOn(st.layout, st.cap),
         auto = st.cap.margin === null || st.cap.margin === undefined,
         fs = H * (st.cap.size / 288) * S.scale,
         mv = (auto ? (st.format === '9:16' ? (painel ? 18 : 28) : 8) : st.cap.margin) + '%';
@@ -305,7 +305,7 @@
           : st.cap.pos === 'middle'
             ? 'top:50%;transform:translateY(-50%);bottom:auto'
             : 'bottom:' + mv;
-      capEl.style.cssText = `display:block;font-size:${fs}px;${st.tools.xray ? 'opacity:.35;' : ''}${vpos};${left ? 'text-align:left;left:8%;right:14%' : ''}`;
+      capEl.style.cssText = `display:block;font-size:${fs * CSx.emK(S.font)}px;${st.tools.xray ? 'opacity:.35;' : ''}${vpos};${left ? 'text-align:left;left:8%;right:14%' : ''}`;
       // a frase fica num bloco que não é recriado, para a animação de entrada não recomeçar a cada quadro
       let inner = capEl.firstElementChild;
       if (!inner || !inner.classList.contains('capin')) {
@@ -509,18 +509,27 @@
           // texto: a mesma garantia da exportação (até 92% da largura, sem sair pela borda)
           let fsz = o.size * H,
             ox = o.x;
+          const ek = o.type === 'text' && window.CaptionStyles ? window.CaptionStyles.emK(o.font) : 1;
           if (o.type === 'text' && window.CaptionStyles) {
             const tw = (sz) =>
-              window.CaptionStyles.textW(o.font, o.text, o.upper, o.italic) * sz + (o.box ? sz * 0.9 : 0);
+              window.CaptionStyles.textW(o.font, o.text, o.upper, o.italic) * sz * ek + (o.box ? sz * 0.9 : 0);
             if (tw(fsz) > W * 0.92) fsz = (fsz * W * 0.92) / tw(fsz);
             const half = tw(fsz) / 2 / W;
             ox = Math.min(0.96 - half, Math.max(0.04 + half, o.x));
           }
-          const pos = `left:${ox * 100}%;top:${o.y * 100}%`;
+          // âncora embaixo: o navegador põe o fim da caixa no descendente da fonte; o ASS, na medida b — acerta a diferença
+          let top = o.y;
+          if (o.ab && o.type === 'text' && window.CaptionStyles) {
+            const vv = window.CaptionStyles.vm(o.font, o.italic),
+              s0 = fsz / H;
+            top = o.y - vv.b * s0 + vv.dh * vv.k * s0;
+          }
+          const pos = `left:${ox * 100}%;top:${top * 100}%${o.ab ? ';transform:translate(-50%,-100%)' : ''}`;
           if (o.type === 'image')
             return `<div class="dlx-ov ${sel ? 'sel' : ''}" data-id="${o.id}" style="${pos};width:${o.w * 100}%;opacity:${st.tools.xray ? 0.35 : o.op};${o.hidden ? 'display:none' : ''}"><img src="/api/library/${o.imgId}/file" alt="" draggable="false"><i class="dlx-h" data-h="1"></i></div>`;
           const sty = [
-            `font-size:${fsz}px`,
+            `font-size:${fsz * ek}px`, // o tamanho do ASS é a caixa da fonte: em = tamanho × emK
+            o.ab ? 'line-height:normal' : '',
             `color:${o.color}`,
             `font-family:'${o.font}',Arial,sans-serif`,
             'font-weight:normal', // o peso vem da fonte

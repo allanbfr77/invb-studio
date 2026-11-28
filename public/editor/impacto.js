@@ -272,7 +272,7 @@
         v.style.filter += ` brightness(${clamp((t - rv.start) / Math.max(0.1, rv.end - rv.start), 0, 1).toFixed(2)})`;
       vig.style.opacity = has('oldfilm') ? 1 : vig.style.opacity;
       // faixa preta embaixo: o corte inteiro (layout painel) ou nos trechos com o efeito
-      panel.style.opacity = st.layout === 'painel' || has('panel') ? 1 : 0;
+      panel.style.opacity = window.CaptionStyles.panelOn(st.layout, st.cap) || has('panel') ? 1 : 0;
       const c = has('card');
       card.style.opacity = c ? 1 : 0;
       if (c) card.style.background = c.color || '#000';
@@ -349,7 +349,10 @@
           : P.small;
         // largura medida com as letras reais da fonte (a mesma conta da exportação)
         const wFrac = (size) =>
-          (window.CaptionStyles.textW(s0.font, g.text, !!s0.upper, !!s0.italic) * size + (s0.box ? size * 0.5 : 0)) /
+          (window.CaptionStyles.textW(s0.font, g.text, !!s0.upper, !!s0.italic) *
+            size *
+            window.CaptionStyles.emK(s0.font) +
+            (s0.box ? size * 0.5 : 0)) /
           ar;
         // a palavra grande ocupa a largura (como nos cortes profissionais), entre 60% e 170% do tamanho base;
         // as pequenas só diminuem se não couberem
@@ -359,17 +362,48 @@
         const x = clamp(side, 0.07 + w / 2, (ar < 1 ? 0.86 : 0.93) - w / 2); // no vertical, a direita fica livre dos botões
         return { ...s0, size: +size.toFixed(4), x: +(w >= 0.78 && !wide ? 0.5 : x).toFixed(3) };
       });
-      const hs = sty.map((s) => s.size * 1.08 + (s.box ? 0.02 : 0));
-      const total = hs.reduce((a, b) => a + b, 0);
+      // Empilhamento com o MESMO espaço visível entre as linhas (como no modelo da equipe): mede a altura real das
+      // letras de cada linha (maiúsculas/ascendentes acima da base, descendentes abaixo) com as medidas da fonte, e
+      // põe cada linha pela base. Antes, cada linha era centralizada pela caixa da fonte, e com fontes diferentes
+      // os espaços ficavam desiguais.
+      const CSm = window.CaptionStyles;
+      const ink = sty.map((s, i) => {
+        const v = CSm.vm(s.font, s.italic),
+          t = groups[i].text;
+        // altura visível acima da base: maiúsculas (c), minúsculas altas e acentuadas (h) ou só minúsculas (x)
+        const hAbove = s.upper
+          ? v.c
+          : /[bdfhklt!?áéíóúâêôãõàç]/.test(t)
+            ? Math.max(v.h || v.c, /[A-ZÀ-Ý]/.test(t) ? v.c : 0)
+            : /[A-ZÀ-Ý]/.test(t)
+              ? v.c
+              : v.x;
+        // medidas tiradas do próprio libass (em fração do tamanho do ASS)
+        return {
+          up: s.size * hAbove + (s.box ? 0.012 : 0),
+          down: (!s.upper && /[gjpqyç,;]/.test(t) ? s.size * v.g : 0) + (s.box ? 0.012 : 0),
+          desc: s.size * v.b, // da base até a âncora de baixo (\an2)
+        };
+      });
+      const gap = ar < 0.7 ? 0.016 : 0.02; // espaço entre as linhas, igual para todas
+      const total = ink.reduce((a, k) => a + k.up + k.down, 0) + gap * (ink.length - 1);
       const cy = o.card ? 0.5 : (o.cy ?? (ar < 0.7 ? 0.38 : wide ? 0.46 : 0.42));
       // o bloco inteiro termina acima da legenda (no vertical ela fica por volta de 66–72% da altura)
       let y = clamp(cy - total / 2, o.minY ?? (ar < 0.7 ? 0.13 : 0.08), (ar < 0.7 ? 0.63 : 0.76) - total);
-      const end = Math.min(D(), groups[groups.length - 1].e + (o.card ? 0.35 : 0.7));
+      // fica na tela até a próxima palavra ser dita (antes: 0,7 s a mais, e as palavras ditas nesse tempo sumiam da
+      // legenda, escondida por baixo do empilhado)
+      const lastE = groups[groups.length - 1].e;
+      const end = Math.min(
+        D(),
+        lastE + (o.card ? 0.35 : 0.7),
+        o.nextS != null ? Math.max(lastE + 0.15, o.nextS - 0.04) : 1e9,
+      );
       const grp = rid();
       const overlays = groups.map((g, i) => {
         const s = sty[i];
-        const yy = y + hs[i] / 2;
-        y += hs[i];
+        const base = y + ink[i].up; // linha de base desta linha
+        const yy = base + ink[i].desc; // âncora embaixo da caixa da fonte (\an2), igual na prévia e no vídeo
+        y = base + ink[i].down + gap;
         let color = s.color;
         if (o.card) {
           // cartela escura: palavra grande na cor de destaque, pequenas em branco; cartela clara: texto escuro
@@ -395,6 +429,7 @@
           box: s.box ? { ...s.box } : null,
           outline: s.box || o.card ? null : P.outline || { color: lumDark(color) ? '#ffffff' : '#000000', w: 1.5 }, // contorno oposto à cor da letra
           shadow: s.box ? 0 : 2, // sombra leve (o halo da exportação já separa a letra do fundo)
+          ab: true, // âncora embaixo: linhas pela base, com o mesmo espaço entre elas
           anim: o.anim || 'pop',
           grp,
         };
@@ -618,7 +653,7 @@
         }
         if (shared.drawLeft) shared.drawLeft();
         if (shared.layoutStage) shared.layoutStage();
-        st.layout = r.layout === 'painel' ? 'painel' : 'full'; // faixa preta embaixo (referência da equipe)
+        st.layout = r.layout === 'painel' ? 'painel' : 'auto'; // faixa preta embaixo (ou o estilo da legenda decide)
         st.designV = 5; // versão do desenho (o editor avisa quando um corte tem textos de uma direção de arte antiga)
         // título-gancho no topo
         const hookAlways = !!(r.hook && r.hook.show === 'always');
@@ -638,6 +673,7 @@
           const sel = ws.slice(p.from, p.to + 1);
           if (!sel.length || busyAt(sel[0].s, sel[sel.length - 1].e + 0.7)) continue;
           const n = addImpact(sel, {
+            nextS: ws[p.to + 1] ? ws[p.to + 1].s : null, // sai quando a próxima palavra começa
             P: DP,
             minY: hookAlways && aspect() < 0.7 ? 0.3 : undefined, // abaixo do título-gancho
             cy: impactY,
@@ -836,9 +872,10 @@
       const add = $('#imp-add', dr);
       if (add)
         add.onclick = () => {
-          const { sel } = range();
+          const { ws, sel } = range();
           if (!sel.length) return;
-          const n = addImpact(sel, ui);
+          const nx = ws[ws.indexOf(sel[sel.length - 1]) + 1];
+          const n = addImpact(sel, { ...ui, nextS: nx ? nx.s : null });
           ui.from = ui.to = null;
           refresh();
           v.currentTime = st.start + Math.max(0, sel[0].s - 0.5);
