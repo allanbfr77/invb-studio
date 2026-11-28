@@ -96,6 +96,7 @@
               `<div class="dlx-fmts">${FORMATS.map((f) => `<button class="dlx-fmt" data-f="${f[0]}" aria-pressed="${st.format === f[0]}"><span class="ic"><i style="width:${FORMAT_ICON[f[0]][0]}px;height:${FORMAT_ICON[f[0]][1]}px"></i></span>${f[1]}</button>`).join('')}</div>
           <p class="dlx-sub">${st.format === 'orig' ? 'Sai no tamanho original do vídeo' : 'Recorta o vídeo · ' + outSize()}</p>
           ${frame}${zoomUi}
+          ${f[2] && f[2] < f[3] ? `<div class="dlx-row" style="margin-top:10px"><div><b>Faixa preta embaixo</b><small>O pregador em cima e o texto no preto (esconde o púlpito e o chão)</small></div>${sw('dx-panel', st.layout === 'painel')}</div>` : ''}
           <label class="dlx-check" style="margin-top:10px"><input type="checkbox" id="dx-fdef" ${isDef ? 'checked' : ''}> Usar ${esc(fmtObj()[1])} nos cortes novos</label>`,
             ),
         isAud
@@ -207,6 +208,15 @@
           drawLeft();
         }
       };
+      const pnl = $('#dx-panel', L);
+      if (pnl)
+        pnl.onclick = () => {
+          st.layout = st.layout === 'painel' ? 'full' : 'painel';
+          commit();
+          layoutStage();
+          if (shared.applyFx) shared.applyFx();
+          drawLeft();
+        };
       const zEl = $('#dx-zoom', L),
         c2 = $('#dx-crop2', L);
       if (zEl) {

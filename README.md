@@ -185,6 +185,16 @@ faltar e baixa (ou envia) cada corte da aba, um por vez.
     zoom curto, surgir do preto) — de 0 a 3 por corte, com 3 s entre eles; 2 a 4 frases de impacto com 4,5 s de
     respiro e no máximo 1 cartela. Glitch, VHS, mosaico, tremida, flash, rastro e filme antigo ficam só na mão.
   - **Sons comedidos:** whoosh discreto nas frases, batida grave na cartela, subida antes do P&B; 2 s entre sons.
+- **Referências da equipe (os dois cortes que a equipe gravou como modelo):**
+  - **Frase que se revela:** a frase de 3 a 6 palavras numa sans pesada de letras juntas, minúscula, alinhada à esquerda;
+    cada palavra surge do desfoque quando é dita e a frase vai se completando.
+  - **Faixa preta embaixo** (Formato → "Faixa preta embaixo", ou layout `painel` da direção de arte, ou o efeito
+    "Faixa preta" num trecho): o pregador em cima e o texto no preto, que esconde púlpito, chão e flores; com a frase
+    alinhada à esquerda, ela começa no topo do preto e cresce para baixo.
+  - **Palavra gigante:** o texto corrido pequeno e discreto, e a palavra-chave sozinha, gigante, em Anton inclinada e
+    maiúscula, entrando com borrão de movimento (modo de legenda `mixed`).
+  - **Look Vinho (palco):** vermelho escuro, contraste alto, cantos escuros.
+  - A direção de arte trata esses como os favoritos da equipe (estilos `Referência/…`, `layout`, look `vinho`).
 - **Modo cinematográfico (docs/estudo/07):** look **Cinematográfico** (tira a nitidez dura do digital, curva em S suave,
   brancos que não estouram, sombras frias e altas quentes, cor 12% menos saturada, vinheta sutil, grão de filme só no
   brilho) — padrão dos cortes novos e o preferido da direção de arte; estilos de legenda **Cinema** (serifa elegante,

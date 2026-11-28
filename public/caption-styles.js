@@ -167,12 +167,14 @@
     ['karaoke', 'Karaokê'],
     ['words1', 'Uma palavra por vez'],
     ['reveal', 'Palavra por palavra, acumulando'],
+    ['mixed', 'Texto pequeno + palavra-chave gigante'],
   ];
   const MODE_IDS = MODES.map((m) => m[0]);
   // Como a frase entra na tela. "pop" dá um pulinho a cada palavra; os outros valem só quando a frase aparece.
   const ANIMS = [
     ['none', 'Sem animação'],
     ['bounce', 'Quique a cada palavra'],
+    ['blur', 'Surge do desfoque'],
     ['pop', 'Pulo a cada palavra'],
     ['fade', 'Aparece suave'],
     ['slide', 'Sobe'],
@@ -232,6 +234,8 @@
     emph: false, // palavras-chave também maiores (ênfase, como nos cortes virais)
     kf: '', // fonte das palavras-chave (mistura de duas fontes: ex. bloco pesado + serifa itálica); vazio = a mesma
     ki: false, // palavras-chave em itálico
+    align: 'center', // 'left' = alinhada à esquerda (as linhas da frase empilham à esquerda)
+    sp: 0, // espaço entre as letras (px em 1080; negativo = letras juntas, como nos cortes editoriais)
     kwPop: false, // palavra-chave "explode": bem maior e entra com impacto (chega grande e assenta)
     mode: 'plain',
     chunk: 4, // palavras de cada vez
@@ -602,6 +606,48 @@
         ki: true,
       },
     ],
+    // Referências da equipe (os dois cortes que a equipe gravou como modelo):
+    // 1) a frase de 3 a 6 palavras numa sans pesada de letras juntas, minúscula, alinhada à esquerda; cada palavra
+    //    surge do desfoque quando é dita e a frase vai se completando
+    // 2) o texto corrido pequeno e discreto, e a palavra-chave sozinha, gigante, condensada e inclinada
+    [
+      'Referência',
+      'Frase que se revela',
+      {
+        font: 'Inter Black',
+        sp: -3,
+        mode: 'reveal',
+        chunk: 5,
+        wm: true,
+        align: 'left',
+        anim: 'blur',
+        color: '#ffffff',
+        ow: 0,
+        shadow: 0,
+        kw: false,
+        scale: 1.5,
+      },
+    ],
+    [
+      'Referência',
+      'Palavra gigante',
+      {
+        font: 'Poppins SemiBold',
+        mode: 'mixed',
+        chunk: 5,
+        wm: true,
+        anim: 'none',
+        color: '#ffffff',
+        ow: 0,
+        shadow: 0,
+        kw: true,
+        kc: '#ffffff',
+        kf: 'Anton',
+        ki: true,
+        upper: false,
+        scale: 1,
+      },
+    ],
     ['Essenciais', 'Clássica', {}],
     ['Essenciais', 'Frase inteira', { font: 'Poppins SemiBold', mode: 'block', ow: 2, shadow: 2 }],
     ['Essenciais', 'Limpa', { font: 'Poppins SemiBold', ow: 0, shadow: 3, chunk: 5 }],
@@ -690,6 +736,7 @@
   // (a direção de arte usa só os de UMA palavra por vez: é o que a equipe pediu; os "acumulando" ficam para a mão)
   const WORD_STYLES = DEF.filter((d) => d[0] === PP && d[2].mode === 'words1').map((d) => `${d[0]}/${d[1]}`);
   const CINE_STYLES = DEF.filter((d) => d[0] === 'Cinema').map((d) => `${d[0]}/${d[1]}`);
+  const REF_STYLES = DEF.filter((d) => d[0] === 'Referência').map((d) => `${d[0]}/${d[1]}`);
   // Estilos do catálogo antigo que estavam em uso: o padrão de antes era a frase inteira.
   const LEGACY = { 'Clássicos/Clássica': 'Essenciais/Frase inteira' };
   const byName = (n) =>
@@ -713,6 +760,7 @@
       ['ow', 0, 10],
       ['shadow', 0, 8],
       ['chunk', 1, 10],
+      ['sp', -8, 12],
     ]) {
       const v = num(o[k], a, b);
       if (v !== null) out[k] = k === 'chunk' ? Math.round(v) : v;
@@ -722,6 +770,7 @@
     for (const k of ['color', 'hi', 'outline', 'kc']) if (isHex(o[k])) out[k] = o[k].toLowerCase();
     if (o.kc2 === '' || isHex(o.kc2)) out.kc2 = String(o.kc2).toLowerCase();
     if (ANIM_IDS.includes(o.anim)) out.anim = o.anim;
+    if (o.align === 'left' || o.align === 'center') out.align = o.align;
     else if (typeof o.pop === 'boolean') out.anim = o.pop ? 'pop' : 'none'; // edições e estilos de antes: "pop" ligado ou não
     if (o.box === false) out.box = false;
     else if (o.box && isHex(o.box.color))
@@ -818,11 +867,14 @@
     const maxChars = Math.max(26, max * 11);
     const out = [];
     let cur = [];
+    const kwAlone = style.mode === 'mixed' ? (w) => isKeyword(w.t, style.kwWords) : () => false;
     words.forEach((w, i) => {
       const prev = words[i - 1];
       const brk =
         cur.length &&
         (cur.length >= max ||
+          kwAlone(w) ||
+          kwAlone(prev) ||
           (prev && (w.s - prev.e > 0.9 || w.seg !== prev.seg)) ||
           cur.reduce((a, x) => a + x.t.length + 1, 0) + w.t.length > maxChars);
       if (brk) {
@@ -846,6 +898,7 @@
     DEFAULT_ID,
     WORD_STYLES,
     CINE_STYLES,
+    REF_STYLES,
     byName,
     resolve,
     diff,

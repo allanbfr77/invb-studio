@@ -291,11 +291,21 @@
         shared.capKey = null; // a próxima frase entra com a animação
         return;
       }
-      const fs = H * (st.cap.size / 288) * S.scale,
-        mv =
-          (st.cap.margin === null || st.cap.margin === undefined ? (st.format === '9:16' ? 28 : 8) : st.cap.margin) +
-          '%';
-      capEl.style.cssText = `display:block;font-size:${fs}px;${st.tools.xray ? 'opacity:.35;' : ''}${st.cap.pos === 'top' ? 'top:' + mv + ';bottom:auto' : st.cap.pos === 'middle' ? 'top:50%;transform:translateY(-50%);bottom:auto' : 'bottom:' + mv}`;
+      const painel = st.layout === 'painel',
+        auto = st.cap.margin === null || st.cap.margin === undefined,
+        fs = H * (st.cap.size / 288) * S.scale,
+        mv = (auto ? (st.format === '9:16' ? (painel ? 18 : 28) : 8) : st.cap.margin) + '%';
+      // alinhada à esquerda (a frase empilha à esquerda); com a faixa preta, começa no topo do preto (igual à exportação)
+      const left = S.align === 'left',
+        inPanel = left && painel && st.cap.pos === 'bottom' && auto;
+      const vpos = inPanel
+        ? 'top:65.5%;bottom:auto'
+        : st.cap.pos === 'top'
+          ? 'top:' + mv + ';bottom:auto'
+          : st.cap.pos === 'middle'
+            ? 'top:50%;transform:translateY(-50%);bottom:auto'
+            : 'bottom:' + mv;
+      capEl.style.cssText = `display:block;font-size:${fs}px;${st.tools.xray ? 'opacity:.35;' : ''}${vpos};${left ? 'text-align:left;left:8%;right:14%' : ''}`;
       // a frase fica num bloco que não é recriado, para a animação de entrada não recomeçar a cada quadro
       let inner = capEl.firstElementChild;
       if (!inner || !inner.classList.contains('capin')) {

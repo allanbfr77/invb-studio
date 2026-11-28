@@ -293,6 +293,8 @@
 .capin.a-fade{animation:capFade .16s ease-out}
 .capin.a-slide{animation:capSlide .18s ease-out}
 .capin.a-zoom{animation:capZoom .17s ease-out}
+.cap-blurin{display:inline-block;animation:capBlurIn .22s ease-out}
+@keyframes capBlurIn{0%{filter:blur(7px);opacity:.45}100%{filter:none;opacity:1}}
 .cap-slam{display:inline-block;animation:capSlam .14s ease-out}
 @keyframes capSlam{0%{transform:scale(1.4);opacity:.5}100%{transform:none;opacity:1}}
 .cap-bounce{display:inline-block;animation:capBounce .16s linear}
@@ -307,6 +309,7 @@
 .imp-fx i{position:absolute;inset:0;opacity:0;transition:opacity .08s linear}
 .imp-vig{background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.75) 100%)}
 .imp-card{background:#000}
+.imp-fx .imp-panel{top:62%;background:#0b0b0b}
 .imp-card::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(255,255,255,.06) 0,rgba(0,0,0,0) 45%,rgba(0,0,0,.55) 100%)}
 .imp-flash{background:#fff;transition:none}
 .dlx-stage video{transition:transform .06s linear}

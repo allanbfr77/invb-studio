@@ -74,6 +74,7 @@
       'font-weight:normal', // o peso vem da fonte (cada fonte do app é um arquivo com o seu peso)
       style.italic ? 'font-style:italic' : '',
       eff.upper ? 'text-transform:uppercase' : '',
+      style.sp ? `letter-spacing:${(style.sp * scale).toFixed(2)}px` : '',
     ];
     if (style.box)
       css.push(
@@ -98,6 +99,20 @@
   function capHTML(style, eff, scale, ws, active, progress) {
     // a mesma lógica do servidor (lib/render.js, buildAss): destaque, palavras-chave, "cresce" e "surgindo"
     const kw = style.kw && style.mode !== 'karaoke';
+    // texto pequeno + palavra-chave gigante (referência da equipe)
+    if (style.mode === 'mixed') {
+      const base = `${capCss(style, eff, scale)};display:inline-block;max-width:100%`;
+      if (ws.length === 1 && CSx.isKeyword(ws[0].t, style.kwWords)) {
+        const t = ws[0].t.replace(/[.,;:!?…]+$/, '');
+        let f = 2;
+        if (style._W && style._fs) {
+          const wpx = CSx.textW(style.kf || style.font, t, true, style.ki) * style._fs * f;
+          if (wpx > style._W * 0.86) f *= (style._W * 0.86) / wpx;
+        }
+        return `<span class="cap-blurin" style="${base};font-size:${f}em;font-family:'${style.kf || style.font}';text-transform:uppercase;${style.ki ? 'font-style:italic;' : ''}color:${style.kc || style.color}">${t}</span>`;
+      }
+      return `<span style="${base};font-size:.62em">${ws.map((w) => w.t).join(' ')}</span>`;
+    }
     const span = (w, i) => {
       if (style.mode === 'karaoke')
         return `<span style="background:linear-gradient(90deg,${style.hi} ${progress}%,${style.color} ${progress}%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:0">${w.t}</span>`;
@@ -125,11 +140,13 @@
         css += (css ? ';' : '') + `font-family:'${style.kf}';text-transform:none;-webkit-text-stroke-width:.04em`;
       if (isKw && style.ki) css += (css ? ';' : '') + 'font-style:italic';
       const cls =
-        isAct && isKw && style.kwPop
-          ? ' class="cap-slam"'
-          : isAct && style.anim === 'bounce'
-            ? ' class="cap-bounce"'
-            : '';
+        isAct && style.anim === 'blur'
+          ? ' class="cap-blurin"'
+          : isAct && isKw && style.kwPop
+            ? ' class="cap-slam"'
+            : isAct && style.anim === 'bounce'
+              ? ' class="cap-bounce"'
+              : '';
       return css || cls ? `<span${cls} style="${css}">${w.t}</span>` : w.t;
     };
     return `<span style="${capCss(style, eff, scale)};display:inline-block;max-width:100%">${ws.map(span).join(' ')}</span>`;
@@ -216,6 +233,7 @@
     // Edição salva antes neste corte: o editor reabre do jeito que ficou.
     const SAVED = [
       'designV',
+      'layout',
       'format',
       'crop',
       'zoom',
@@ -737,6 +755,7 @@
       format: e.format || 'orig',
       crop: e.crop || { x: 0.5, y: 0.5 },
       zoom: e.zoom || 1,
+      layout: e.layout === 'painel' ? 'painel' : 'full',
       bw: !!e.bw,
       hq: !!e.hq,
       removePauses: false,

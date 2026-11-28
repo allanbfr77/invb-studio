@@ -95,6 +95,7 @@
     ['suave', 'Suave'],
     ['retro', 'Retrô'],
     ['cinematico', 'Cinematográfico'],
+    ['vinho', 'Vinho (palco)'],
   ];
   // o mesmo look da exportação, aproximado com filtros do navegador (+ cantos escuros onde o ffmpeg usa vinheta)
   const LOOK_CSS = {
@@ -110,6 +111,7 @@
     suave: ['contrast(.92) brightness(1.03) saturate(.85)', false],
     retro: ['sepia(.4) contrast(.95) saturate(.85)', false],
     cinematico: ['contrast(1.03) saturate(.88) sepia(.08) blur(.3px)', true],
+    vinho: ['contrast(1.12) saturate(.85) brightness(.96) sepia(.25) hue-rotate(-25deg)', true],
   };
   const FX = {
     bw: { label: 'P&B', dur: 1.2, tip: 'Preto e branco com cantos escuros, só no trecho' },
@@ -133,11 +135,12 @@
     vhs: { label: 'VHS', dur: 1.5, tip: 'Fita antiga, cores vazando e linhas' },
     pixel: { label: 'Mosaico', dur: 0.4, tip: 'Quadradinhos numa virada rápida' },
     punch: { label: 'Câmera perto', dur: 3.0, tip: 'Corte seco para mais perto, como uma segunda câmera (punch-in)' },
+    panel: { label: 'Faixa preta', dur: 4.0, tip: 'Faixa preta embaixo: o pregador em cima, o texto no preto' },
   };
   // grupos para a gaveta, como num programa de edição
   const FX_GROUPS = [
     ['Câmera', ['punch', 'zoom', 'push', 'pull', 'pulse', 'shake', 'handheld']],
-    ['Cor e luz', ['bw', 'redpop', 'dim', 'glow', 'warm', 'flash', 'reveal']],
+    ['Cor e luz', ['panel', 'bw', 'redpop', 'dim', 'glow', 'warm', 'flash', 'reveal']],
     ['Estilo', ['oldfilm', 'vhs', 'glitch', 'blur', 'echo', 'pixel']],
   ];
   const CARD_COLORS = ['#000000', '#ffffff', '#c0262d', '#f0b93a'];
@@ -206,12 +209,13 @@
       .querySelector('video')
       .insertAdjacentHTML(
         'afterend',
-        '<div class="imp-fx" aria-hidden="true"><i class="imp-vig"></i><i class="imp-card"></i><i class="imp-flash"></i></div>',
+        '<div class="imp-fx" aria-hidden="true"><i class="imp-vig"></i><i class="imp-panel"></i><i class="imp-card"></i><i class="imp-flash"></i></div>',
       );
     const layer = $('.imp-fx', stage),
       vig = $('.imp-vig', layer),
       card = $('.imp-card', layer),
-      flash = $('.imp-flash', layer);
+      flash = $('.imp-flash', layer),
+      panel = $('.imp-panel', layer);
     shared.playAnim = (el, anim) => {
       const sp = el.querySelector('span');
       if (!sp) return;
@@ -267,6 +271,8 @@
       if (rv)
         v.style.filter += ` brightness(${clamp((t - rv.start) / Math.max(0.1, rv.end - rv.start), 0, 1).toFixed(2)})`;
       vig.style.opacity = has('oldfilm') ? 1 : vig.style.opacity;
+      // faixa preta embaixo: o corte inteiro (layout painel) ou nos trechos com o efeito
+      panel.style.opacity = st.layout === 'painel' || has('panel') ? 1 : 0;
       const c = has('card');
       card.style.opacity = c ? 1 : 0;
       if (c) card.style.background = c.color || '#000';
@@ -612,6 +618,7 @@
         }
         if (shared.drawLeft) shared.drawLeft();
         if (shared.layoutStage) shared.layoutStage();
+        st.layout = r.layout === 'painel' ? 'painel' : 'full'; // faixa preta embaixo (referência da equipe)
         st.designV = 5; // versão do desenho (o editor avisa quando um corte tem textos de uma direção de arte antiga)
         // título-gancho no topo
         const hookAlways = !!(r.hook && r.hook.show === 'always');
