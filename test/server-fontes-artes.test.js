@@ -191,7 +191,7 @@ test(
         .filter((l) => l.startsWith('Dialogue: 1,'));
     };
     // surgindo + palavras-chave: "Deus" no dourado; as palavras ainda não ditas ficam invisíveis
-    const rv = await ass({ on: true, style: 'Destaque/Surgindo' });
+    const rv = await ass({ on: true, style: 'Destaque/Surgindo', words: 5 });
     assert.equal(rv.length, 4);
     assert.match(rv[0], /\{\\1c&H3AB9F0&\}DEUS|\{\\1c&H3AB9F0&\}Deus/);
     assert.match(rv[0], /\{\\alpha&HFF&\}é fiel sempre$/);

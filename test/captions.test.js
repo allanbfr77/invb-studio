@@ -26,6 +26,7 @@ test('o estilo que vale é o escolhido com as mudanças por cima', () => {
     font: 'Anton',
     color: '#ABCDEF',
     box: { color: '#000000', alpha: 0.3 },
+    words: 3, // sem número escolhido, toda legenda vira uma palavra por vez (padrão da equipe)
   });
   assert.equal(s.font, 'Anton');
   assert.equal(s.color, '#abcdef');
@@ -61,7 +62,8 @@ test('edições antigas continuam abrindo: o padrão de antes era a frase inteir
 
 test('palavras de cada vez: o número escolhido vale, e pausas longas ou troca de fala ainda quebram', () => {
   assert.deepEqual(sizes(CS.resolve({ style: 'Essenciais/Clássica', words: 3 })), [3, 3, 3, 1]);
-  assert.deepEqual(sizes(CS.resolve({ style: 'Essenciais/Clássica', chunk: 5 })), [5, 5]);
+  assert.deepEqual(sizes(CS.resolve({ style: 'Essenciais/Clássica', chunk: 5 })), new Array(10).fill(1)); // sem número: 1 por vez
+  assert.deepEqual(sizes(CS.resolve({ style: 'Essenciais/Clássica', words: 5 })), [5, 5]);
   // "uma por vez" com outro número: passa a mostrar o grupo, com a palavra falada destacada (a equipe pediu)
   assert.deepEqual(sizes(CS.resolve({ mode: 'words1', words: 4 })), [4, 4, 2]);
   assert.equal(CS.resolve({ mode: 'words1', words: 4 }).mode, 'highlight');
@@ -98,7 +100,7 @@ test('efeitos novos: entrada, palavra que cresce, palavras-chave e surgindo', ()
   assert.equal(CS.resolve({ anim: 'slide' }).anim, 'slide');
   assert.ok(CS.isKeyword('Deus,') && CS.isKeyword('FÉ!') && CS.isKeyword('graça'));
   assert.ok(!CS.isKeyword('casa'));
-  const s = CS.resolve({ style: 'Destaque/Surgindo' });
+  const s = CS.resolve({ style: 'Destaque/Surgindo', words: 5 });
   assert.equal(s.mode, 'reveal');
   assert.equal(s.kw, true);
   assert.equal(CS.cleanProps({ kc: '#ABCDEF', grow: 'sim' }).kc, '#abcdef');

@@ -245,6 +245,17 @@
         st.end = clip.end;
       }
       if (clip.editor.cap && clip.editor.cap.style) st.styleChosen = true;
+      // cortes desenhados antes: tira as cartelas de cor sólida que a IA tinha posto
+      if (Array.isArray(st.fx)) {
+        const gone = new Set(st.fx.filter((f) => f.type === 'card' && f.ai && f.grp).map((f) => f.grp));
+        st.fx = st.fx.filter((f) => !(f.type === 'card' && f.ai));
+        // o texto que estava na cartela passa a ficar sobre o vídeo: ganha contorno e sombra para ler
+        for (const o of st.overlays || [])
+          if (gone.has(o.grp) && o.type === 'text' && !o.box) {
+            o.outline = o.outline || { color: '#000000', w: 2 };
+            o.shadow = Math.max(o.shadow || 0, 4);
+          }
+      }
       st.title = clip.title || st.title;
     }
     // corte ainda sem edição começa no formato padrão da equipe (marcado no painel Formato)
@@ -682,11 +693,12 @@
         grp.set(o.grp, [Math.min(g[0], o.start ?? 0), Math.max(g[1], o.end ?? 0)]);
       }
     for (const [a, b] of grp.values()) out.push([Math.max(0, a - 0.05), b]);
-    for (const f of e.fx || []) if (f.type === 'card') out.push([f.start, f.end]);
+    for (const f of e.fx || []) if (f.type === 'card' && !f.ai) out.push([f.start, f.end]);
     return out;
   }
   // Opções de exportação a partir de uma edição (a do editor aberto ou a que ficou salva no corte).
   function renderOpts(e, audio) {
+    const aiCardGrps = new Set((e.fx || []).filter((f) => f.type === 'card' && f.ai && f.grp).map((f) => f.grp));
     return {
       format: e.format || 'orig',
       crop: e.crop || { x: 0.5, y: 0.5 },
@@ -703,10 +715,20 @@
       removed: e.removed || [],
       edits: e.edits || {},
       captions: { ...(e.cap || { on: false }) },
-      overlays: (e.overlays || []).filter((o) => !o.hidden).map(({ tpl, hidden, grp, ...o }) => o),
+      overlays: (e.overlays || [])
+        .filter((o) => !o.hidden)
+        .map(({ tpl, hidden, grp, ...o }) =>
+          // texto que estava numa cartela da IA (que saiu): contorno e sombra para ler sobre o vídeo
+          aiCardGrps.has(grp) && o.type === 'text' && !o.box
+            ? { ...o, outline: o.outline || { color: '#000000', w: 2 }, shadow: Math.max(o.shadow || 0, 4) }
+            : o,
+        ),
       look: e.look || 'none',
       capHide: e.capHideImp === false ? [] : capHideRanges(e),
-      fx: (e.fx || []).map(({ type, start, end, color }) => ({ type, start, end, color })),
+      // cartelas de cor sólida que a IA tinha posto em cortes antigos saem (a equipe não quer); as feitas à mão ficam
+      fx: (e.fx || [])
+        .filter((f) => !(f.type === 'card' && f.ai))
+        .map(({ type, start, end, color }) => ({ type, start, end, color })),
       broll: (e.broll || []).map(({ mediaId, start, end, mode, bw, zoom }) => ({
         mediaId,
         start,

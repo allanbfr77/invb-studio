@@ -628,8 +628,13 @@
     // `null` nas propriedades quer dizer "a do estilo" (é como o editor guardava antes)
     const out = { ...s, ...over };
     if (over.box === false) out.box = null;
+    // Padrão da equipe: UMA palavra por vez na legenda automática (qualquer estilo). Mais palavras só se a pessoa
+    // escolher o número no painel (cap.words).
     const w = num(cap.words, 1, 10);
-    if (w !== null) {
+    if (w === null && out.mode !== 'block') {
+      out.mode = 'words1';
+      out.chunk = 1;
+    } else if (w !== null) {
       out.chunk = Math.round(w);
       if (out.mode === 'block') out.mode = 'plain'; // frase inteira não tem número de palavras
       if (out.mode === 'words1' && out.chunk > 1) out.mode = 'highlight'; // mais de uma: a falada fica destacada

@@ -191,8 +191,8 @@ test('Impacto com o Claude: devolve frases, efeitos e cor já conferidos', async
     r.body.phrases.map((p) => [p.from, p.to, p.card]),
     [
       [0, 2, false],
-      [4, 5, true],
-      [6, 6, true],
+      [4, 5, false], // sem cartela de cor sólida (pedido da equipe): vira frase comum
+      [6, 6, false],
       [7, 7, false],
     ],
   );
