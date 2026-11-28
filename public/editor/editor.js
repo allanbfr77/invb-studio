@@ -110,7 +110,10 @@
       else if (isAct && style.mode === 'highlight') css = `color:${style.hi}`;
       else if (isAct && style.mode === 'reveal' && style.grow) css = `color:${style.hi}`;
       else if (isKw) css = `color:${CSx.kwColor(style, w.t)}`;
-      let f = (isAct && style.grow ? 1.18 : 1) * (isKw && style.emph ? 1.2 : 1) * (isKw && style.kf ? 1.15 : 1);
+      let f =
+        (isAct && style.grow ? 1.18 : 1) *
+        (isKw && style.kwPop ? 1.45 : isKw && style.emph ? 1.2 : 1) *
+        (isKw && style.kf && !style.kwPop ? 1.15 : 1);
       // uma palavra por vez: diminui a palavra longa que passaria da borda (a mesma conta da exportação)
       if (style.mode === 'words1' && style._W && style._fs) {
         const wpx = CSx.textW(isKw && style.kf ? style.kf : style.font, w.t, style.upper) * style._fs * f * 1.06;
@@ -121,7 +124,12 @@
       if (isKw && style.kf)
         css += (css ? ';' : '') + `font-family:'${style.kf}';text-transform:none;-webkit-text-stroke-width:.04em`;
       if (isKw && style.ki) css += (css ? ';' : '') + 'font-style:italic';
-      const cls = isAct && style.anim === 'bounce' ? ' class="cap-bounce"' : '';
+      const cls =
+        isAct && isKw && style.kwPop
+          ? ' class="cap-slam"'
+          : isAct && style.anim === 'bounce'
+            ? ' class="cap-bounce"'
+            : '';
       return css || cls ? `<span${cls} style="${css}">${w.t}</span>` : w.t;
     };
     return `<span style="${capCss(style, eff, scale)};display:inline-block;max-width:100%">${ws.map(span).join(' ')}</span>`;

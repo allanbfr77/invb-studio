@@ -232,6 +232,7 @@
     emph: false, // palavras-chave também maiores (ênfase, como nos cortes virais)
     kf: '', // fonte das palavras-chave (mistura de duas fontes: ex. bloco pesado + serifa itálica); vazio = a mesma
     ki: false, // palavras-chave em itálico
+    kwPop: false, // palavra-chave "explode": bem maior e entra com impacto (chega grande e assenta)
     mode: 'plain',
     chunk: 4, // palavras de cada vez
   };
@@ -378,6 +379,65 @@
         kw: true,
         kc: '#e9d5ff',
         emph: true,
+      },
+    ],
+    // Dinâmicos: a legenda varia dentro do vídeo — palavras comuns limpas, e a palavra-chave "explode" (45% maior,
+    // outra fonte, alternando duas cores, entra com impacto). É o contraste que prende o olho.
+    [
+      PP,
+      'Dinâmico ouro',
+      {
+        font: 'Montserrat Black',
+        upper: true,
+        scale: 1.15,
+        mode: 'words1',
+        anim: 'bounce',
+        ow: 4,
+        shadow: 3,
+        kw: true,
+        kc: '#ffd23f',
+        kc2: '#f2ebdd',
+        kf: 'Fraunces Black',
+        ki: true,
+        kwPop: true,
+      },
+    ],
+    [
+      PP,
+      'Dinâmico cartaz',
+      {
+        font: 'Big Shoulders Black',
+        upper: true,
+        scale: 1.45,
+        mode: 'words1',
+        anim: 'bounce',
+        ow: 4,
+        shadow: 3,
+        kw: true,
+        kc: '#ffd23f',
+        kc2: '#ffffff',
+        kf: 'Instrument Serif',
+        ki: true,
+        kwPop: true,
+      },
+    ],
+    [
+      PP,
+      'Dinâmico vermelho',
+      {
+        font: 'Inter Black',
+        upper: true,
+        scale: 1.15,
+        mode: 'words1',
+        anim: 'bounce',
+        ow: 4,
+        shadow: 3,
+        kw: true,
+        kc: '#ff4d4d',
+        kc2: '#f2ebdd',
+        kf: 'Bodoni Moda Black',
+        ki: true,
+        kwPop: true,
       },
     ],
     // duas fontes: o texto num bloco pesado e a palavra-chave numa serifa itálica ou caligrafia, maior e colorida
@@ -657,7 +717,7 @@
       const v = num(o[k], a, b);
       if (v !== null) out[k] = k === 'chunk' ? Math.round(v) : v;
     }
-    for (const k of ['upper', 'italic', 'glow', 'grow', 'kw', 'emph', 'ki', 'wm'])
+    for (const k of ['upper', 'italic', 'glow', 'grow', 'kw', 'emph', 'ki', 'wm', 'kwPop'])
       if (typeof o[k] === 'boolean') out[k] = o[k];
     for (const k of ['color', 'hi', 'outline', 'kc']) if (isHex(o[k])) out[k] = o[k].toLowerCase();
     if (o.kc2 === '' || isHex(o.kc2)) out.kc2 = String(o.kc2).toLowerCase();
