@@ -394,7 +394,7 @@
           upper: !!s.upper,
           box: s.box ? { ...s.box } : null,
           outline: s.box || o.card ? null : P.outline || { color: lumDark(color) ? '#ffffff' : '#000000', w: 1.5 }, // contorno oposto à cor da letra
-          shadow: s.box ? 0 : o.card ? 3 : 5, // sombra suave: separa a letra do fundo
+          shadow: s.box ? 0 : 2, // sombra leve (o halo da exportação já separa a letra do fundo)
           anim: o.anim || 'pop',
           grp,
         };
