@@ -521,10 +521,18 @@
                   .padStart(2, '0')};padding:.15em .45em;border-radius:6px`
               : '',
             o.outline && !o.box
-              ? `-webkit-text-stroke:${o.outline.w * 2 * (H / 1080)}px ${o.outline.color};paint-order:stroke fill`
+              ? `-webkit-text-stroke:${o.outline.w * 2 * (H / 1080)}px ${
+                  // a mesma garantia da exportação: contorno que não contrasta com a letra vira a cor oposta
+                  window.CaptionStyles && window.CaptionStyles.contrast(o.color, o.outline.color) < 3
+                    ? window.CaptionStyles.lum(o.color) > 0.4
+                      ? '#000000'
+                      : '#ffffff'
+                    : o.outline.color
+                };paint-order:stroke fill`
               : '',
-            o.shadow && !o.box
-              ? `text-shadow:${o.shadow * (H / 1080)}px ${o.shadow * (H / 1080)}px 0 rgba(0,0,0,.45)`
+            // sombra do texto + halo escuro e suave em volta das letras (o mesmo da exportação)
+            !o.box
+              ? `text-shadow:${o.shadow ? `${o.shadow * (H / 1080)}px ${o.shadow * (H / 1080)}px 0 rgba(0,0,0,.45),` : ''}0 0 .3em rgba(0,0,0,.5),0 0 .12em rgba(0,0,0,.45)`
               : '',
           ]
             .filter(Boolean)

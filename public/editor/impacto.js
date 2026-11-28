@@ -612,6 +612,7 @@
         }
         if (shared.drawLeft) shared.drawLeft();
         if (shared.layoutStage) shared.layoutStage();
+        st.designV = 5; // versão do desenho (o editor avisa quando um corte tem textos de uma direção de arte antiga)
         // título-gancho no topo
         const hookAlways = !!(r.hook && r.hook.show === 'always');
         if (r.hook && r.hook.text && !st.overlays.some((o) => o.hook))

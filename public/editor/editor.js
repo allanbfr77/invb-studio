@@ -88,7 +88,10 @@
         `-webkit-text-stroke:${(ow * 2).toFixed(1)}px ${style.glow ? style.hi : style.outline}`,
         'paint-order:stroke fill',
       );
-    if (sh > 0) css.push(`text-shadow:0 ${sh.toFixed(1)}px ${(sh * 1.5).toFixed(1)}px rgba(0,0,0,.65)`);
+    // halo escuro e suave em volta das letras (o mesmo da exportação): lê em qualquer fundo, sem tarja
+    const halo = style.box ? '' : '0 0 .3em rgba(0,0,0,.5),0 0 .12em rgba(0,0,0,.45)';
+    const shs = [sh > 0 ? `0 ${sh.toFixed(1)}px ${(sh * 1.5).toFixed(1)}px rgba(0,0,0,.65)` : '', halo].filter(Boolean);
+    if (shs.length) css.push(`text-shadow:${shs.join(',')}`);
     if (style.glow) css.push(`filter:drop-shadow(0 0 ${(6 * Math.max(scale * 3, 0.6)).toFixed(1)}px ${style.hi})`);
     return css.filter(Boolean).join(';');
   }
@@ -204,6 +207,7 @@
     };
     // Edição salva antes neste corte: o editor reabre do jeito que ficou.
     const SAVED = [
+      'designV',
       'format',
       'crop',
       'zoom',
@@ -458,6 +462,28 @@
           `<div class="dlx-warn" role="alert"><b>A legenda não vai sair no vídeo exportado.</b> O ffmpeg que o Studio está usando não tem a parte que desenha legenda (libass)${ctx.ffmpegInfo ? ` — em uso: <code>${esc(ctx.ffmpegInfo)}</code>` : ''}. No Mac, no Terminal: <code>brew install ffmpeg-full</code> (o <code>ffmpeg</code> comum do Homebrew vem sem legenda desde 2026) e abra o Studio de novo — ele encontra o completo sozinho. Enquanto isso, exportar com legenda para e avisa, em vez de sair sem ela.</div>`,
         );
 
+    // Corte com textos de uma direção de arte antiga (antes das regras de posição, tamanho e leitura): avisa no topo,
+    // com o botão que refaz; o desenho fica guardado no corte e não muda sozinho.
+    if ((st.overlays || []).some((o) => o.ai) && !(st.designV >= 5)) {
+      root
+        .querySelector('.dlx-top')
+        .insertAdjacentHTML(
+          'afterend',
+          `<div class="dlx-warn dlx-warn-old" role="alert"><b>Este corte foi desenhado por uma versão antiga da direção de arte.</b> Os textos de destaque guardados nele ainda seguem as regras antigas (podem cair em cima do rosto). <button class="ap-btn pri" id="dx-redo">✨ Refazer a direção de arte</button></div>`,
+        );
+      const redo = root.querySelector('#dx-redo');
+      if (redo)
+        redo.onclick = () => {
+          const b = root.querySelector('.dlx-rail button[data-p="impacto"]');
+          if (b) b.click();
+          setTimeout(() => {
+            const ai = root.querySelector('#imp-ai');
+            if (ai) ai.click();
+            const w = root.querySelector('.dlx-warn-old');
+            if (w) w.hidden = true;
+          }, 300);
+        };
+    }
     $$('.dlx-rail button', root).forEach(
       (b) =>
         (b.onclick = () => {
