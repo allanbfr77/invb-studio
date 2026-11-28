@@ -263,7 +263,7 @@ test('legenda some onde há palavras de impacto (capHide)', () => {
   const evs = buildAss(
     tr,
     c,
-    cleanOpts({ captions: { on: true, style: 'Essenciais/Clássica', words: 4 }, capHide: [[0.5, 2.0]] }),
+    cleanOpts({ captions: { on: true, style: 'Essenciais/Clássica', wm: true, words: 4 }, capHide: [[0.5, 2.0]] }),
     1080,
     1920,
     rel,

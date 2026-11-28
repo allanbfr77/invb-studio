@@ -716,6 +716,7 @@
         $$('[data-nw]', dr).forEach((b) =>
           b.addEventListener('click', () => {
             const n = +b.dataset.nw;
+            st.cap.wm = true; // número escolhido pela pessoa
             if (n === 0) {
               st.cap.words = null;
               st.cap.mode = 'block';
@@ -732,6 +733,7 @@
         );
         rng('cx-words', (v, live) => {
           st.cap.words = v;
+          st.cap.wm = true; // número escolhido pela pessoa (sem isso, a legenda é uma palavra por vez)
           delete st.cap.chunk;
           setP('words', v, live);
         });

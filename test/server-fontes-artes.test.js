@@ -191,18 +191,25 @@ test(
         .filter((l) => l.startsWith('Dialogue: 1,'));
     };
     // surgindo + palavras-chave: "Deus" no dourado; as palavras ainda não ditas ficam invisíveis
-    const rv = await ass({ on: true, style: 'Destaque/Surgindo', words: 5 });
+    const rv = await ass({ on: true, style: 'Destaque/Surgindo', wm: true, words: 5 });
     assert.equal(rv.length, 4);
     assert.match(rv[0], /\{\\1c&H3AB9F0&\}DEUS|\{\\1c&H3AB9F0&\}Deus/);
     assert.match(rv[0], /\{\\alpha&HFF&\}é fiel sempre$/);
     assert.ok(!/alpha/.test(rv[3])); // na última, a frase toda aparece
     // palavra que cresce + entrada "sobe" só na primeira palavra da frase
-    const hl = await ass({ on: true, style: 'Destaque/Destaque dourado', grow: true, anim: 'slide', words: 4 });
+    const hl = await ass({
+      on: true,
+      style: 'Destaque/Destaque dourado',
+      grow: true,
+      anim: 'slide',
+      wm: true,
+      words: 4,
+    });
     assert.match(hl[0], /\\move\(/);
     assert.ok(!/\\move\(/.test(hl[1]));
     assert.match(hl[1], /\\fscx118\\fscy118/);
     // edição antiga com "pop" continua pulando a cada palavra
-    const pp = await ass({ on: true, style: 'Destaque/Destaque dourado', pop: true, words: 4 });
+    const pp = await ass({ on: true, style: 'Destaque/Destaque dourado', pop: true, wm: true, words: 4 });
     assert.ok(pp.every((l) => /\\fscx85/.test(l)));
   },
 );

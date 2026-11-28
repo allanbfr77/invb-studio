@@ -597,7 +597,7 @@
       const v = num(o[k], a, b);
       if (v !== null) out[k] = k === 'chunk' ? Math.round(v) : v;
     }
-    for (const k of ['upper', 'italic', 'glow', 'grow', 'kw', 'emph', 'ki'])
+    for (const k of ['upper', 'italic', 'glow', 'grow', 'kw', 'emph', 'ki', 'wm'])
       if (typeof o[k] === 'boolean') out[k] = o[k];
     for (const k of ['color', 'hi', 'outline', 'kc']) if (isHex(o[k])) out[k] = o[k].toLowerCase();
     if (o.kc2 === '' || isHex(o.kc2)) out.kc2 = String(o.kc2).toLowerCase();
@@ -630,7 +630,8 @@
     if (over.box === false) out.box = null;
     // Padrão da equipe: UMA palavra por vez na legenda automática (qualquer estilo). Mais palavras só se a pessoa
     // escolher o número no painel (cap.words).
-    const w = num(cap.words, 1, 10);
+    // (o número só vale quando a pessoa escolheu no painel — cap.wm; o "3" que a direção de arte antiga gravava não conta)
+    const w = cap.wm ? num(cap.words, 1, 10) : null;
     if (w === null && out.mode !== 'block') {
       out.mode = 'words1';
       out.chunk = 1;
