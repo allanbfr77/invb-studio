@@ -483,6 +483,65 @@
         emph: true,
       },
     ],
+    // Cinema (docs/estudo/07): legenda de filme — serifa elegante ou caixa alta pequena, 3 palavras por vez, entra em
+    // fade, sem quique, sem contorno grosso (sombra leve), creme com a palavra-chave em dourado itálico. wm = o número
+    // de palavras do estilo vale (os outros são uma palavra por vez)
+    [
+      'Cinema',
+      'Cinematográfico',
+      {
+        font: 'Cormorant Bold',
+        scale: 1.1,
+        mode: 'plain',
+        chunk: 3,
+        wm: true,
+        anim: 'fade',
+        color: '#f5efe6',
+        ow: 0,
+        shadow: 2,
+        kw: true,
+        kc: '#e8c07d',
+        ki: true,
+      },
+    ],
+    [
+      'Cinema',
+      'Cinema clássico',
+      {
+        font: 'Libre Baskerville Bold',
+        scale: 0.95,
+        mode: 'plain',
+        chunk: 3,
+        wm: true,
+        anim: 'fade',
+        color: '#ffffff',
+        ow: 1,
+        shadow: 2,
+        kw: true,
+        kc: '#e8c07d',
+        ki: true,
+      },
+    ],
+    [
+      'Cinema',
+      'Cinema editorial',
+      {
+        font: 'Montserrat ExtraBold',
+        upper: true,
+        scale: 0.85,
+        mode: 'plain',
+        chunk: 3,
+        wm: true,
+        anim: 'fade',
+        color: '#f5efe6',
+        ow: 0,
+        shadow: 2,
+        kw: true,
+        kc: '#e8c07d',
+        kf: 'Instrument Serif',
+        ki: true,
+      },
+    ],
     ['Essenciais', 'Clássica', {}],
     ['Essenciais', 'Frase inteira', { font: 'Poppins SemiBold', mode: 'block', ow: 2, shadow: 2 }],
     ['Essenciais', 'Limpa', { font: 'Poppins SemiBold', ow: 0, shadow: 3, chunk: 5 }],
@@ -570,6 +629,7 @@
   // os estilos palavra por palavra (a direção de arte da IA escolhe entre eles)
   // (a direção de arte usa só os de UMA palavra por vez: é o que a equipe pediu; os "acumulando" ficam para a mão)
   const WORD_STYLES = DEF.filter((d) => d[0] === PP && d[2].mode === 'words1').map((d) => `${d[0]}/${d[1]}`);
+  const CINE_STYLES = DEF.filter((d) => d[0] === 'Cinema').map((d) => `${d[0]}/${d[1]}`);
   // Estilos do catálogo antigo que estavam em uso: o padrão de antes era a frase inteira.
   const LEGACY = { 'Clássicos/Clássica': 'Essenciais/Frase inteira' };
   const byName = (n) =>
@@ -632,7 +692,7 @@
     // escolher o número no painel (cap.words).
     // (o número só vale quando a pessoa escolheu no painel — cap.wm; o "3" que a direção de arte antiga gravava não conta)
     const w = cap.wm ? num(cap.words, 1, 10) : null;
-    if (w === null && out.mode !== 'block') {
+    if (w === null && out.mode !== 'block' && !s.wm) {
       out.mode = 'words1';
       out.chunk = 1;
     } else if (w !== null) {
@@ -725,6 +785,7 @@
     CATEGORIES,
     DEFAULT_ID,
     WORD_STYLES,
+    CINE_STYLES,
     byName,
     resolve,
     diff,

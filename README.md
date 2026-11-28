@@ -185,6 +185,10 @@ faltar e baixa (ou envia) cada corte da aba, um por vez.
     zoom curto, surgir do preto) — de 0 a 3 por corte, com 3 s entre eles; 2 a 4 frases de impacto com 4,5 s de
     respiro e no máximo 1 cartela. Glitch, VHS, mosaico, tremida, flash, rastro e filme antigo ficam só na mão.
   - **Sons comedidos:** whoosh discreto nas frases, batida grave na cartela, subida antes do P&B; 2 s entre sons.
+- **Modo cinematográfico (docs/estudo/07):** look **Cinematográfico** (tira a nitidez dura do digital, curva em S suave,
+  brancos que não estouram, sombras frias e altas quentes, cor 12% menos saturada, vinheta sutil, grão de filme só no
+  brilho) — padrão dos cortes novos e o preferido da direção de arte; estilos de legenda **Cinema** (serifa elegante,
+  3 palavras em fade, palavra-chave em itálico dourado); aproximação lenta com ease (8%); exportação em CRF 19.
 - **Estudo de design (docs/estudo/):** guia mestre + 6 relatórios (ofício do editor, tipografia, cores, marketing,
   mercado de cortes BR, animação e som) com as fontes. O que entrou no Studio a partir dele: escolha de trechos com as
   regras dos editores (uma ideia, começa na frase mais forte, termina na recompensa, 30–60 s, teste dos 60 s, sem

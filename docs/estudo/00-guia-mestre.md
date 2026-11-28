@@ -98,3 +98,4 @@ seguem**, e o que já está automático.
 - [04 — Marketing](04-marketing.md)
 - [05 — Mercado de cortes no Brasil](05-mercado-de-cortes-br.md)
 - [06 — Animação e som](06-animacao-e-som.md)
+- [07 — Cinematográfico](07-cinematografico.md)

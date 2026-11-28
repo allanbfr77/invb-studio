@@ -11,7 +11,7 @@ const words = 'Deus prefere um vaso quebrado e sincero a um fingido'
 const sizes = (style) => CS.chunkWords(words, style).map((c) => c.length);
 
 test('o catálogo é curto, com nomes únicos, e todas as fontes existem em public/fonts', () => {
-  assert.ok(CS.STYLES.length >= 10 && CS.STYLES.length <= 40, 'catálogo enxuto');
+  assert.ok(CS.STYLES.length >= 10 && CS.STYLES.length <= 45, 'catálogo enxuto');
   assert.equal(new Set(CS.STYLES.map((s) => s.id)).size, CS.STYLES.length);
   for (const s of CS.STYLES) assert.ok(CS.FONTS.includes(s.font), s.id + ': fonte ' + s.font);
   for (const f of CS.FONT_LIST) {

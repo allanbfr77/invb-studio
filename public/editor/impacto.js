@@ -94,6 +94,7 @@
     ['noite', 'Noite'],
     ['suave', 'Suave'],
     ['retro', 'Retrô'],
+    ['cinematico', 'Cinematográfico'],
   ];
   // o mesmo look da exportação, aproximado com filtros do navegador (+ cantos escuros onde o ffmpeg usa vinheta)
   const LOOK_CSS = {
@@ -108,6 +109,7 @@
     noite: ['brightness(.92) contrast(1.08) saturate(.7) hue-rotate(8deg)', true],
     suave: ['contrast(.92) brightness(1.03) saturate(.85)', false],
     retro: ['sepia(.4) contrast(.95) saturate(.85)', false],
+    cinematico: ['contrast(1.03) saturate(.88) sepia(.08) blur(.3px)', true],
   };
   const FX = {
     bw: { label: 'P&B', dur: 1.2, tip: 'Preto e branco com cantos escuros, só no trecho' },
@@ -197,7 +199,7 @@
     ui.free = false; // liberdade total: o Claude ignora estilos prontos, paletas e o que a equipe já tinha feito
     ui.stage = '';
     if (!Array.isArray(st.fx)) st.fx = [];
-    if (!st.look) st.look = 'none';
+    if (!st.look) st.look = clip.editor ? 'none' : 'cinematico'; // corte novo já sai com a cor de cinema
 
     /* ----- prévia dos efeitos ----- */
     stage
@@ -248,7 +250,9 @@
       v.classList.toggle('imp-hand', !!has('handheld'));
       v.classList.toggle('imp-pulse', !!has('pulse'));
       v.classList.toggle('imp-glitch', !!has('glitch') || !!has('vhs'));
-      const pz = pu ? 1 + 0.15 * clamp((t - pu.start) / Math.max(0.1, pu.end - pu.start), 0, 1) : 1;
+      const pz = pu
+        ? 1 + 0.08 * (0.5 - 0.5 * Math.cos(Math.PI * clamp((t - pu.start) / Math.max(0.1, pu.end - pu.start), 0, 1)))
+        : 1;
       const pl = has('pull');
       const plz = pl ? 1.15 - 0.15 * clamp((t - pl.start) / Math.max(0.1, pl.end - pl.start), 0, 1) : 1;
       // câmera perto (punch-in): 115%, um pouco acima do centro, igual à exportação
