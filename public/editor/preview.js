@@ -629,9 +629,9 @@
                     : o.outline.color
                 };paint-order:stroke fill`
               : '',
-            // sombra do texto + halo escuro e suave em volta das letras (o mesmo da exportação)
-            !o.box
-              ? `text-shadow:${o.shadow ? `${o.shadow * (H / 1080)}px ${o.shadow * (H / 1080)}px 0 rgba(0,0,0,.45),` : ''}0 0 .3em rgba(0,0,0,.5),0 0 .12em rgba(0,0,0,.45)`
+            // sombra curta e nítida (igual à exportação; sem a nuvem escura em volta, que sujava as letras grandes)
+            !o.box && o.shadow
+              ? `text-shadow:${o.shadow * (H / 1080)}px ${o.shadow * (H / 1080)}px 0 rgba(0,0,0,.5)`
               : '',
           ]
             .filter(Boolean)
