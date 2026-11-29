@@ -384,14 +384,26 @@
     st.hist.push(snap()); // estado inicial (a interface ainda não existe, então sem refreshBar)
     let savedSnap = snap(); // o que está guardado no corte; diferente disso = há mudanças por salvar
     const dirty = () => snap() !== savedSnap;
+    // Salvar cria uma NOVA VERSÃO do corte (pedido da equipe: a que estava sendo editada fica como estava). A primeira
+    // vez nesta edição cria "Título · versão N"; as próximas atualizam essa mesma versão.
+    let newVersion = false;
     const saveEdit = async (quiet) => {
       const j = snap();
+      let created = false;
       try {
-        await api(`/uploads/${upload.id}/clips/${clip.id}`, { method: 'PATCH', json: { editor: JSON.parse(j) } });
+        if (!newVersion) {
+          const nv = await api(`/uploads/${upload.id}/clips/${clip.id}/version`, { json: { editor: JSON.parse(j) } });
+          clip.id = nv.id;
+          clip.title = nv.title;
+          st.title = nv.title;
+          newVersion = true;
+          created = true;
+          if (!quiet) toast(`Salvo como nova versão: “${nv.title}”. O corte original ficou como estava.`);
+        } else await api(`/uploads/${upload.id}/clips/${clip.id}`, { method: 'PATCH', json: { editor: JSON.parse(j) } });
         clip.editor = JSON.parse(j);
-        savedSnap = j;
+        savedSnap = snap(); // (o título pode ter mudado para "· versão N")
         if (!quiet) {
-          toast('Edição salva. O próximo "Baixar corte" já sai com ela.');
+          if (!created) toast('Edição salva nesta versão. O próximo "Baixar corte" já sai com ela.');
           if (onDone) {
             try {
               onDone(await api(`/uploads/${upload.id}/clips`));

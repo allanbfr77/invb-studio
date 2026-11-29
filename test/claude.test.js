@@ -397,8 +397,8 @@ test('direção de arte: sem gancho no topo nem zoom automático, efeitos sóbri
   });
   assert.deepEqual(
     r.fx.map((f) => f.type),
-    ['push', 'bw'],
-  ); // glitch não é da IA; dim colado no bw (menos de 3 s) sai
+    ['push'],
+  ); // só movimento de câmera: glitch, bw e dim (mudam a luz/cor) não são mais da IA
   assert.equal(r.hook, undefined); // a equipe não quer título fixo no topo
   assert.equal(r.punch, undefined); // nem os mini zooms automáticos
   assert.equal(r.caption.kc, '#ffd23f');

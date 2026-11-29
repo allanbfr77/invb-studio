@@ -266,6 +266,12 @@ faltar e baixa (ou envia) cada corte da aba, um por vez.
   uma frase com outra disposição e um blackout; no máximo 2 famílias de fonte (as frases de impacto usam as fontes da
   legenda). Ao refazer a direção de arte, "Manter a legenda atual" (ligado por padrão quando o corte já tem desenho)
   deixa a legenda aprovada e refaz só frases, blackout e efeitos. Na prévia, legenda e textos atualizam a cada quadro (antes, ~4 vezes por segundo: entravam aos trancos).
+- **Salvar cria uma nova versão**: o "Salvar edição" (e o "Salvar e fechar", e o salvar automático ao baixar) cria
+  "Título · versão N" logo depois do corte original, que fica exatamente como estava; os próximos salvamentos da mesma
+  edição atualizam essa versão. Rota: `POST /api/uploads/:id/clips/:clip/version`.
+- **Sem mudar a luz no meio do corte**: a direção de arte só usa movimento de câmera (push/pull) — nada de escurecer,
+  clarear, P&B ou cor trocando no meio. Os textos entram já 100% visíveis (só o tamanho ou o desfoque anima): antes
+  esmaeciam por cima da sombra e apareciam cinza por uns quadros.
 - **Versículos na legenda**: a direção de arte reconhece a citação ("Mateus capítulo 2, verso 3") e corrige a escrita
   — livro com maiúscula, vírgula, texto lido entre aspas — só mudando maiúscula, pontuação e aspas da mesma palavra,
   então cada palavra mantém o tempo exato da fala (texto corrigido com o mesmo número de palavras não perde a sincronia).

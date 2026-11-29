@@ -329,10 +329,10 @@
 .dlx-ovt span.an-zoom{animation:an-zoom .34s cubic-bezier(.2,.7,.3,1) both}
 .dlx-ovt span.an-slide{animation:an-slide .34s cubic-bezier(.2,.7,.3,1) both}
 .dlx-ovt span.an-fade{animation:an-fade .3s linear both}
-@keyframes an-pop{0%{transform:scale(.82);opacity:0}100%{transform:scale(1);opacity:1}}
-@keyframes an-blur{0%{filter:blur(2px);opacity:0}100%{filter:blur(0);opacity:1}}
-@keyframes an-zoom{0%{transform:scale(1.28);opacity:0}100%{transform:scale(1);opacity:1}}
-@keyframes an-slide{0%{transform:translateY(.4em);opacity:0}100%{transform:none;opacity:1}}
+@keyframes an-pop{0%{transform:scale(.82)}100%{transform:scale(1)}}
+@keyframes an-blur{0%{filter:blur(2px)}100%{filter:blur(0)}}
+@keyframes an-zoom{0%{transform:scale(1.28)}100%{transform:scale(1)}}
+@keyframes an-slide{0%{transform:translateY(.4em);opacity:0}20%{opacity:1}100%{transform:none;opacity:1}}
 @keyframes an-fade{0%{opacity:0}100%{opacity:1}}
 /* a gaveta */
 .imp-ai{width:100%;justify-content:center;margin-bottom:4px}

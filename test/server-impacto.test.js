@@ -396,7 +396,7 @@ test(
     assert.deepEqual(b.phrases[0].big, [1]); // palavra fora da frase sai
     assert.deepEqual(
       b.fx.map((f) => f.type),
-      ['redpop'],
+      [], // só movimento de câmera: nada que mude a luz ou a cor no meio do corte
     );
     assert.equal(b.caption.style, 'Palavra por palavra/Revista');
     assert.equal(b.caption.kc, '#f5c542');
