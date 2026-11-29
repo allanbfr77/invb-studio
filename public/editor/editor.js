@@ -398,10 +398,11 @@
           st.title = nv.title;
           newVersion = true;
           created = true;
-          if (!quiet) toast(`Salvo como nova versão: “${nv.title}”. O corte original ficou como estava.`);
+          toast(`Salvo como nova versão: “${nv.title}” (logo abaixo do original). O original ficou como estava.`);
         } else await api(`/uploads/${upload.id}/clips/${clip.id}`, { method: 'PATCH', json: { editor: JSON.parse(j) } });
         clip.editor = JSON.parse(j);
         savedSnap = snap(); // (o título pode ter mudado para "· versão N")
+        if (created && quiet && onDone) api(`/uploads/${upload.id}/clips`).then(onDone, () => {});
         if (!quiet) {
           if (!created) toast('Edição salva nesta versão. O próximo "Baixar corte" já sai com ela.');
           if (onDone) {

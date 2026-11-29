@@ -13,6 +13,7 @@ test('nova versão: cópia do corte com a edição nova, logo depois do original
   assert.equal(r.status, 201);
   assert.match(r.body.title, / · versão 2$/);
   assert.equal(r.body.versionOf, 'm111111111111');
+  assert.equal(r.body.manual, !!orig.manual); // na mesma aba do original
   assert.equal(r.body.editor.cap.style, 'Palavra por palavra/Dourado');
   const after = (await s.api(base)).body;
   const i = after.findIndex((x) => x.id === 'm111111111111');

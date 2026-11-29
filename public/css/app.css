@@ -417,3 +417,6 @@ kbd{display:inline-block;min-width:18px;padding:0 5px;border:1px solid var(--bor
 .gs-det{margin-top:18px;border:1px solid var(--border);border-radius:14px;padding:12px 14px}
 .gs-det summary{cursor:pointer;font-weight:600}
 @media (max-width:760px){.gs-top{grid-template-columns:1fr}.gs-head{flex-direction:column}}
+
+/* card do corte original que já tem uma versão editada mais nova */
+.ver-note{margin:4px 0 6px;padding:6px 10px;border-radius:8px;background:var(--warn-bg);border:1px solid var(--warn-border);color:var(--fg);font-size:12.5px;line-height:1.35}
