@@ -117,7 +117,16 @@
           `<small id="dx-spd" class="dlx-spd">${durTxt()}</small>
           <input type="range" id="dx-sp" class="dlx-sp" min="0.5" max="2" step="0.05" value="${st.speed}" aria-label="Velocidade">
           <div class="dlx-spb g3">${[0.5, 0.75, 1, 1.25, 1.5, 2].map((x) => `<button data-sp="${x}" aria-pressed="${st.speed === x}">${spLabel(x)}</button>`).join('')}</div>
-          <p class="dlx-hint">O tom da voz não muda. A prévia acompanha.</p>`,
+          <p class="dlx-hint">O tom da voz não muda. A prévia acompanha.</p>
+          <h5 class="sp-h">Velocidade por trecho</h5>
+          ${(st.speedRanges || [])
+            .map(
+              (r, i) =>
+                `<div class="sp-row"><input class="sp-t" data-spa="${i}" value="${tmx(r.a)}" aria-label="Começo do trecho"><span>→</span><input class="sp-t" data-spb="${i}" value="${tmx(r.b)}" aria-label="Fim do trecho"><select data-sps="${i}" aria-label="Velocidade do trecho">${[0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map((x) => `<option value="${x}" ${r.sp === x ? 'selected' : ''}>${spLabel(x)}</option>`).join('')}</select><button data-spx="${i}" aria-label="Tirar este trecho" title="Tirar">✕</button></div>`,
+            )
+            .join('')}
+          <button class="ap-btn" id="dx-spadd" style="margin-top:6px">+ Trecho com outra velocidade</button>
+          <p class="dlx-hint">Ex.: de 2:09 a 3:00 em 1,5x. Antes e depois, fica a velocidade do corte (acima). O trecho começa onde o vídeo está parado (ou no trecho marcado na barra amarela).</p>`,
           'dx-spv',
         ),
         isAud
@@ -403,6 +412,63 @@
           (b) => (b.onclick = () => setSy(+b.dataset.sy === 0 ? 0 : st.sync + +b.dataset.sy, true)),
         );
       }
+      // velocidade por trecho: adicionar, mudar começo/fim/velocidade, tirar. Os trechos não se sobrepõem.
+      const fixRanges = () => {
+        const rs = (st.speedRanges || []).filter((r) => r.b - r.a >= 0.3).sort((p, q) => p.a - q.a);
+        for (let i = 1; i < rs.length; i++) if (rs[i].a < rs[i - 1].b) rs[i].a = rs[i - 1].b;
+        st.speedRanges = rs.filter((r) => r.b - r.a >= 0.3);
+      };
+      const spAdd = $('#dx-spadd', L);
+      if (spAdd)
+        spAdd.onclick = () => {
+          const mk = shared.trimSel && shared.trimSel();
+          let a = mk ? mk[0] - st.start : shared.relT ? shared.relT() : v.currentTime - st.start,
+            b = mk ? mk[1] - st.start : a + 10;
+          a = +Math.max(0, Math.min(D() - 0.5, a)).toFixed(2);
+          b = +Math.max(a + 0.5, Math.min(D(), b)).toFixed(2);
+          st.speedRanges = [...(st.speedRanges || []), { a, b, sp: 1.5 }];
+          fixRanges();
+          commit();
+          tickUI();
+          drawLeft();
+        };
+      $$('[data-spa],[data-spb]', L).forEach((inp) => {
+        inp.onkeydown = (e) => {
+          e.stopPropagation();
+          if (e.key === 'Enter') inp.blur();
+        };
+        inp.onchange = () => {
+          const r = st.speedRanges[+(inp.dataset.spa ?? inp.dataset.spb)];
+          const x = parseTx(inp.value);
+          if (!r || !(x >= 0)) return toast('Use minutos:segundos, por exemplo 2:09.');
+          if (inp.dataset.spa !== undefined) r.a = +Math.min(x, D()).toFixed(2);
+          else r.b = +Math.min(x, D()).toFixed(2);
+          if (r.b < r.a) [r.a, r.b] = [r.b, r.a];
+          fixRanges();
+          commit();
+          tickUI();
+          drawLeft();
+        };
+      });
+      $$('[data-sps]', L).forEach(
+        (sel) =>
+          (sel.onchange = () => {
+            const r = st.speedRanges[+sel.dataset.sps];
+            if (r) r.sp = +sel.value;
+            commit();
+            tickUI();
+            drawLeft();
+          }),
+      );
+      $$('[data-spx]', L).forEach(
+        (b) =>
+          (b.onclick = () => {
+            st.speedRanges.splice(+b.dataset.spx, 1);
+            commit();
+            tickUI();
+            drawLeft();
+          }),
+      );
       if (sp) {
         sp.oninput = () => setSp(+sp.value, false);
         sp.onchange = () => setSp(+sp.value, true);

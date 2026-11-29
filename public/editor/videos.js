@@ -75,7 +75,7 @@
       v.pause();
       endShow = x;
       layer.src = vidUrl(x.vid);
-      layer.muted = false;
+      layer.muted = !x.audio;
       layer.style.display = '';
       layer.currentTime = x.from;
       layer.play().catch(() => {});
@@ -114,9 +114,10 @@
       const lib = ui.lib || [];
       const ins = st.inserts || [];
       return `<h3>Vídeos</h3>
-        <p class="dlx-sub" style="margin-top:0">Ponha vídeos seus no corte: <b>num momento</b> (entra por cima, em tela cheia, com o som dele ou só a imagem) ou <b>no fim</b>, depois que o corte acaba (encerramento, vinheta, convite).</p>
+        <p class="dlx-sub" style="margin-top:0">Ponha vídeos seus no corte: <b>num momento</b> (entra por cima, em tela cheia) ou <b>no fim</b>, depois que o corte acaba (encerramento, vinheta, convite). Em cada um, escolha se usa o <b>som do vídeo</b> ou não.</p>
         <div class="fx-drop" id="vd-drop" role="button" tabindex="0">⬆ <b>Enviar vídeo</b> — clique ou arraste aqui (MP4, MOV ou WebM)<input type="file" id="vd-file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" hidden></div>
-        ${ui.busy ? '<p class="dlx-sub">Enviando o vídeo…</p>' : ''}
+        <div class="apo-q" style="margin-top:8px"><input id="vd-drive" type="url" inputmode="url" placeholder="Ou cole o link do vídeo no Google Drive" value="${esc(ui.drive || '')}"><button class="ap-btn" id="vd-drivego" ${ui.busy ? 'disabled' : ''}>Trazer</button></div>
+        ${ui.busy ? `<p class="dlx-sub">${ui.busy === 'drive' ? 'Baixando do Google Drive… (vídeo grande leva alguns minutos)' : 'Enviando o vídeo…'}</p>` : ''}
         ${
           ins.length
             ? `<h4>No corte</h4><div class="vd-ins">${ins
@@ -129,7 +130,7 @@
                       : `<div class="vd-row"><label>Entra aos <input class="vd-t" data-vd-at="${x.id}" value="${mmss(x.at)}" aria-label="Momento do corte"></label><button class="ap-btn" data-vd-go="${x.id}">Ir até lá</button></div>`
                   }
                   <div class="vd-row"><label>Do vídeo, a partir de <input class="vd-t" data-vd-from="${x.id}" value="${mmss(x.from)}"></label><label>Duração <input class="vd-t" data-vd-dur="${x.id}" value="${mmss(x.dur)}"></label></div>
-                  ${x.end ? '' : `<div class="dlx-row"><div><b>Som do vídeo</b><small>Desligado, fica a voz do pregador por baixo</small></div>${shared.sw('vd-au-' + x.id, !!x.audio)}</div>`}
+                  <div class="dlx-row"><div><b>Som do vídeo</b><small>${x.end ? 'Desligado, o encerramento fica em silêncio' : 'Desligado, fica a voz do pregador por baixo'}</small></div>${shared.sw('vd-au-' + x.id, !!x.audio)}</div>
                 </div>`,
                 )
                 .join('')}</div>`
@@ -185,6 +186,44 @@
           up(e.dataTransfer.files[0]);
         };
       }
+      const driveGo = async () => {
+        const inp = $('#vd-drive', dr);
+        const url = ((inp && inp.value) || '').trim();
+        ui.drive = url;
+        if (!url) return toast('Cole o link do vídeo no Google Drive.');
+        ui.busy = 'drive';
+        shared.drawDrawer();
+        try {
+          let j;
+          try {
+            j = await api('/videos/drive', { json: { url } });
+          } catch (e) {
+            const I = window.INVB || {},
+              cid = I.S && I.S.status && I.S.status.driveClientId;
+            if (!(e.data && e.data.needsLogin) || !cid || !I.googleToken) throw e;
+            toast('Esse vídeo é privado: entre com a conta Google que tem acesso a ele.');
+            j = await api('/videos/drive', { json: { url, token: await I.googleToken(cid) } });
+          }
+          ui.drive = '';
+          toast(`“${j.name}” veio do Drive e ficou salvo. Agora escolha: neste momento ou no fim.`);
+        } catch (e) {
+          toast(
+            e.data && e.data.needsLogin
+              ? 'Esse vídeo é privado. No Drive, deixe o compartilhamento como “Qualquer pessoa com o link” e tente de novo.'
+              : e.message,
+          );
+        }
+        ui.busy = false;
+        loadLib();
+      };
+      const dg = $('#vd-drivego', dr);
+      if (dg) dg.onclick = driveGo;
+      const di = $('#vd-drive', dr);
+      if (di)
+        di.onkeydown = (e) => {
+          e.stopPropagation();
+          if (e.key === 'Enter') driveGo();
+        };
       const byLib = (id) => (ui.lib || []).find((x) => x.id === id);
       on('[data-vd-here]', (b) => byLib(b.dataset.vdHere) && add(byLib(b.dataset.vdHere), false));
       on('[data-vd-atend]', (b) => byLib(b.dataset.vdAtend) && add(byLib(b.dataset.vdAtend), true));
@@ -236,7 +275,7 @@
         });
       });
       for (const x of st.inserts)
-        if (!x.end) {
+        if (x) {
           const sw = $('#vd-au-' + x.id, dr);
           if (sw)
             sw.onclick = () => {

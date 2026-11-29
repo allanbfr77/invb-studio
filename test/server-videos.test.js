@@ -48,6 +48,11 @@ test('vídeos da equipe: enviar, pôr por cima e no fim do corte', { skip: !HAS_
   const out = path.join(dir, 'clips', st.file);
   const total = dur(out);
   assert.ok(total > 7.6 && total < 8.6, `6 s do corte + 2 s do encerramento (deu ${total})`);
+  // link do Drive: não é do Drive, ou é de pasta → explica (o download em si precisa da internet)
+  assert.equal((await s.api('/videos/drive', { json: { url: 'https://vimeo.com/1' } })).status, 400);
+  const pasta = await s.api('/videos/drive', { json: { url: 'https://drive.google.com/drive/folders/1AbCdEfGhIjKlMn' } });
+  assert.equal(pasta.status, 400);
+  assert.match(pasta.body.error, /pasta/);
   assert.equal((await s.api('/videos/' + v.id, { method: 'DELETE' })).status, 200);
   assert.equal((await s.api('/videos')).body.length, 0);
 });

@@ -399,6 +399,7 @@
       }
     }
     shared.drawTrim = () => drawTrim();
+    shared.trimSel = () => trim.rng; // o trecho marcado na barra amarela (tempo do vídeo), ou nada
     // horas:minutos:segundos com décimo, no tempo da pregação inteira (é o que a equipe anota na minutagem)
     const tmAbs = (s) => {
       s = Math.max(0, Math.round(s * 10) / 10);
@@ -757,6 +758,11 @@
     shared.frameTick = () => {
       paintCap();
       updateOvVisibility();
+      // velocidade por trecho: a prévia toca cada trecho na velocidade dele
+      if (shared.speedAt) {
+        const sp = shared.speedAt(relT());
+        if (Math.abs(v.playbackRate - sp) > 0.001) v.playbackRate = sp;
+      }
     };
     function updateOvVisibility() {
       const t = relT();

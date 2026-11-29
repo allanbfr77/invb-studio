@@ -221,6 +221,7 @@
       music: null, // música de fundo (gaveta Som)
       cutArts: [], // artes salvas usadas só neste corte
       inserts: [], // vídeos da equipe no corte (gaveta Vídeos)
+      speedRanges: [], // velocidade por trecho ({ a, b, sp }, tempo do corte)
       sel: null,
       panel: null,
       tab: 'estilos',
@@ -244,6 +245,7 @@
     };
     // Edição salva antes neste corte: o editor reabre do jeito que ficou.
     const SAVED = [
+      'speedRanges',
       'inserts',
       'cutArts',
       'fixArts',
@@ -340,7 +342,20 @@
       }
       return tot;
     };
-    const outD = () => Math.max(0, D() - removedIn(st.start, st.end)) / (st.speed || 1);
+    const outD = () => {
+      const sp = st.speed || 1;
+      let t = Math.max(0, D() - removedIn(st.start, st.end)) / sp;
+      for (const r of st.speedRanges || []) {
+        const len = Math.max(0, r.b - r.a - removedIn(st.start + r.a, st.start + r.b));
+        t += len / r.sp - len / sp;
+      }
+      return Math.max(0, t);
+    };
+    // velocidade no instante t do corte (o trecho marcado ou a velocidade do corte)
+    shared.speedAt = (t) => {
+      const r = (st.speedRanges || []).find((x) => t >= x.a && t < x.b);
+      return r ? r.sp : st.speed || 1;
+    };
     const spTxt = (x) => String(+(+x).toFixed(2)).replace('.', ',') + 'x';
     const segsIn = () => segs.filter((s) => s.end > st.start && s.t < st.end);
 
@@ -377,6 +392,7 @@
         fixArts: st.fixArts,
         cutArts: st.cutArts,
         inserts: st.inserts,
+        speedRanges: st.speedRanges,
         prevDesign: st.prevDesign, // o desenho de antes da última direção de arte (para voltar)
       });
     const restore = (j) => {
@@ -825,6 +841,7 @@
       zoom: e.zoom || 1,
       fixArts: e.fixArts !== false, // artes fixas (logo da igreja) neste corte
       cutArts: Array.isArray(e.cutArts) ? e.cutArts : [], // artes salvas escolhidas só para este corte
+      speedRanges: (e.speedRanges || []).map(({ a, b, sp }) => ({ a, b, sp })),
       inserts: (e.inserts || []).map(({ vid, end, at, from, dur, audio }) => ({ vid, end, at, from, dur, audio })),
       layout: ['painel', 'full'].includes(e.layout) ? e.layout : 'auto',
       bw: !!e.bw,

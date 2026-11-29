@@ -289,6 +289,12 @@ faltar e baixa (ou envia) cada corte da aba, um por vez.
   **+ No fim** (encerramento, depois que o corte acaba, com o som dele; num formato diferente ganha barras pretas). Dá
   para escolher de que ponto do vídeo começar e quanto tempo usar. A prévia mostra o vídeo por cima; o encerramento tem
   "▶ Ver o encerramento".
+- **Vídeo do Google Drive** (gaveta Vídeos): cole o link do arquivo; público baixa direto, privado pede o login do Google
+  (com o cliente OAuth configurado) — senão, deixe como "Qualquer pessoa com o link". Até 1 GB. "Som do vídeo" vale
+  também no encerramento (desligado, fica em silêncio).
+- **Velocidade por trecho** (painel Velocidade → "Velocidade por trecho"): ex. de 2:09 a 3:00 em 1,5x; antes e depois
+  vale a velocidade do corte. A prévia toca cada trecho na velocidade dele; a exportação corta, muda a velocidade de cada
+  pedaço (sem mudar o tom da voz) e emenda, depois da legenda e dos textos (tudo continua junto).
 - **Versículos na legenda**: a direção de arte reconhece a citação ("Mateus capítulo 2, verso 3") e corrige a escrita
   — livro com maiúscula, vírgula, texto lido entre aspas — só mudando maiúscula, pontuação e aspas da mesma palavra,
   então cada palavra mantém o tempo exato da fala (texto corrigido com o mesmo número de palavras não perde a sincronia).
