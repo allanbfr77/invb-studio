@@ -297,6 +297,7 @@
     let raf = 0;
     const loop = () => {
       shared.applyFx(); // a gaveta Apoio acrescenta as imagens a esta mesma atualização
+      if (shared.frameTick) shared.frameTick();
       raf = v.paused ? 0 : requestAnimationFrame(loop);
     };
     v.addEventListener('play', () => {

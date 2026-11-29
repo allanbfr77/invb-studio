@@ -262,7 +262,9 @@ faltar e baixa (ou envia) cada corte da aba, um por vez.
   tem essa frase, não leva. Linhas empilhadas pela altura real das letras, prévia igual à exportação. O padrão é o
   Empilhado, com o par de fontes do corte (frases de até 8 palavras, como no corte que a equipe aprovou).
   Tela cheia por padrão (a faixa preta só nas frases "Na faixa preta"); blackout em preto 100% sólido, entrando em
-  0,12 s e saindo em 0,18 s.
+  0,12 s e saindo em 0,18 s. Limite por corte (para não parecer que usou todo recurso): além do empilhado, no máximo
+  uma frase com outra disposição e um blackout; no máximo 2 famílias de fonte (as frases de impacto usam as fontes da
+  legenda). Na prévia, legenda e textos atualizam a cada quadro (antes, ~4 vezes por segundo: entravam aos trancos).
 - **Versículos na legenda**: a direção de arte reconhece a citação ("Mateus capítulo 2, verso 3") e corrige a escrita
   — livro com maiúscula, vírgula, texto lido entre aspas — só mudando maiúscula, pontuação e aspas da mesma palavra,
   então cada palavra mantém o tempo exato da fala (texto corrigido com o mesmo número de palavras não perde a sincronia).

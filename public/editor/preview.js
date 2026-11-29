@@ -733,6 +733,12 @@
       capEl.addEventListener('pointerup', up);
       capEl.addEventListener('pointercancel', up);
     });
+    // a cada quadro (enquanto toca): legenda e textos aparecem no instante certo — antes só a cada "timeupdate" do
+    // vídeo (umas 4 vezes por segundo), e as palavras do empilhado entravam atrasadas e aos trancos
+    shared.frameTick = () => {
+      paintCap();
+      updateOvVisibility();
+    };
     function updateOvVisibility() {
       const t = relT();
       $$('.dlx-ov', ovsEl).forEach((e) => {

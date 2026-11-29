@@ -539,3 +539,41 @@ test('direção de arte: versículo na legenda — só maiúscula, pontuação e
   ]);
   assert.equal(r.layout, 'full'); // tela cheia por padrão
 });
+
+test('direção de arte: no máximo 1 disposição diferente do empilhado e as frases de impacto nas fontes da legenda', async () => {
+  const { designEdit } = require('../lib/claude');
+  const CSL = require('../public/caption-styles.js');
+  const words = [];
+  const times = [];
+  for (let i = 0; i < 60; i++) {
+    words.push('palavra');
+    times.push([i * 0.5, i * 0.5 + 0.4]);
+  }
+  const ph = (from, to, stack) => ({ from, to, big: [to], card: false, card_color: 'preto', stack });
+  const r = await designEdit({
+    ask: async () => ({
+      scene: 'x',
+      subject_side: 'center',
+      concept: 'x',
+      caption: { style: 'Palavra por palavra/Editorial', accent: '#ffd23f', accent2: '', position: 'bottom', size: 18, keywords: [] },
+      impact: { big_font: 'Bodoni Moda Black', small_font: 'Cinzel ExtraBold', accent_color: '#ffd23f' },
+      phrases: [ph(10, 12, 'editorial'), ph(24, 26, 'bloco'), ph(40, 42, 'faixa')],
+      fx: [],
+      look: 'cinematico',
+      note: '',
+      text_fixes: [],
+    }),
+    name: 't',
+    words,
+    times,
+    format: '9:16',
+  });
+  assert.deepEqual(
+    r.phrases.map((p) => p.stack),
+    ['editorial', 'empilhado', 'empilhado'],
+  );
+  const cs = CSL.resolve({ style: 'Palavra por palavra/Editorial' });
+  assert.equal(r.impact.small.font, cs.font);
+  const fams = new Set([cs.font, cs.kf, r.impact.big.font, r.impact.small.font].filter(Boolean));
+  assert.ok(fams.size <= 2, [...fams].join(', '));
+});
