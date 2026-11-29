@@ -733,6 +733,24 @@
       capEl.addEventListener('pointerup', up);
       capEl.addEventListener('pointercancel', up);
     });
+    // Artes fixas (logo da igreja e as que a equipe ligou na gaveta Arte): por cima de tudo, a imagem inteira ajustada
+    // ao quadro — igual à exportação
+    shared.fixArtsList = [];
+    shared.drawFixArts = () => {
+      const el = $('#dx-fixlayer', root);
+      if (!el) return;
+      const on = st.fixArts !== false ? shared.fixArtsList.filter((a) => a.on) : [];
+      el.innerHTML = on.map((a) => `<img src="${esc(a.url)}" alt="">`).join('');
+    };
+    shared.loadFixArts = () =>
+      api('/fixed-arts')
+        .then((l) => {
+          shared.fixArtsList = Array.isArray(l) ? l : [];
+          shared.drawFixArts();
+          return shared.fixArtsList;
+        })
+        .catch(() => []);
+    shared.loadFixArts();
     // a cada quadro (enquanto toca): legenda e textos aparecem no instante certo — antes só a cada "timeupdate" do
     // vídeo (umas 4 vezes por segundo), e as palavras do empilhado entravam atrasadas e aos trancos
     shared.frameTick = () => {

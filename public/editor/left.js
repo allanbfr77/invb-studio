@@ -96,6 +96,7 @@
               `<div class="dlx-fmts">${FORMATS.map((f) => `<button class="dlx-fmt" data-f="${f[0]}" aria-pressed="${st.format === f[0]}"><span class="ic"><i style="width:${FORMAT_ICON[f[0]][0]}px;height:${FORMAT_ICON[f[0]][1]}px"></i></span>${f[1]}</button>`).join('')}</div>
           <p class="dlx-sub">${st.format === 'orig' ? 'Sai no tamanho original do vídeo' : 'Recorta o vídeo · ' + outSize()}</p>
           ${frame}${zoomUi}
+          <div class="dlx-row" style="margin-top:10px"><div><b>Artes fixas</b><small>A logo da igreja (e as artes que a equipe ligou na gaveta Arte) em todo corte</small></div>${sw('dx-fixarts', st.fixArts !== false)}</div>
           ${f[2] && f[2] < f[3] ? `<div class="dlx-row" style="margin-top:10px"><div><b>Faixa preta embaixo</b><small>O pregador em cima e o texto no preto (esconde o púlpito e o chão)</small></div>${sw('dx-panel', CSx.panelOn(st.layout, st.cap))}</div>` : ''}
           <label class="dlx-check" style="margin-top:10px"><input type="checkbox" id="dx-fdef" ${isDef ? 'checked' : ''}> Usar ${esc(fmtObj()[1])} nos cortes novos</label>`,
             ),
@@ -208,6 +209,14 @@
           drawLeft();
         }
       };
+      const fxa = $('#dx-fixarts', L);
+      if (fxa)
+        fxa.onclick = () => {
+          st.fixArts = st.fixArts === false;
+          commit();
+          if (shared.drawFixArts) shared.drawFixArts();
+          drawLeft();
+        };
       const pnl = $('#dx-panel', L);
       if (pnl)
         pnl.onclick = () => {

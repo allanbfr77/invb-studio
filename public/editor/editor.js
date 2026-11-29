@@ -241,6 +241,7 @@
     };
     // Edição salva antes neste corte: o editor reabre do jeito que ficou.
     const SAVED = [
+      'fixArts',
       'designV',
       'prevDesign',
       'layout',
@@ -368,6 +369,7 @@
         designV: st.designV,
         layout: st.layout,
         zoom: st.zoom,
+        fixArts: st.fixArts,
         prevDesign: st.prevDesign, // o desenho de antes da última direção de arte (para voltar)
       });
     const restore = (j) => {
@@ -434,7 +436,7 @@
       <div class="dlx-body" id="dx-body"><aside class="dlx-left" id="dx-left"></aside>
         <main class="dlx-mid">
           <div class="dlx-tools" id="dx-tools"></div>
-          <div class="dlx-stage" id="dx-stage"><video id="dx-v" playsinline preload="metadata"></video><div class="dlx-cap" id="dx-cap"></div><div class="dlx-ovs" id="dx-ovs"></div><div class="dlx-guides" id="dx-guides"></div><button class="dlx-play" id="dx-play" aria-label="Reproduzir"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M7 4l13 8-13 8z"/></svg></button></div>
+          <div class="dlx-stage" id="dx-stage"><video id="dx-v" playsinline preload="metadata"></video><div class="dlx-cap" id="dx-cap"></div><div class="dlx-ovs" id="dx-ovs"></div><div class="dlx-fixarts" id="dx-fixlayer" aria-hidden="true"></div><div class="dlx-guides" id="dx-guides"></div><button class="dlx-play" id="dx-play" aria-label="Reproduzir"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M7 4l13 8-13 8z"/></svg></button></div>
           <div class="dlx-prog"><span id="dx-t0">0:00</span><input type="range" id="dx-seek" min="0" max="1" step="0.05" value="0" aria-label="Posição"><span id="dx-t1"></span></div>
           <div class="dlx-trim" id="dx-trim" aria-label="Começo e fim do corte"><canvas id="dx-wave"></canvas><div class="dlx-trsel" id="dx-trsel"><i class="h l" data-h="s" role="slider" tabindex="0" aria-label="Começo do corte"></i><i class="h r" data-h="e" role="slider" tabindex="0" aria-label="Fim do corte"></i></div><div class="dlx-trcuts" id="dx-trcuts"></div><div class="dlx-trrng" id="dx-trrng" hidden><span class="dlx-trrng-b"><button id="dx-trcut">✂ Remover trecho</button><button id="dx-trx" aria-label="Desmarcar" title="Desmarcar">×</button></span></div><div class="dlx-trph" id="dx-trph"></div></div>
           <div class="dlx-triml"><span id="dx-trl"></span><span class="mid">Arraste as pontas para o começo e o fim. Arraste dentro da barra para marcar um trecho e remover.</span><span id="dx-trr"></span></div>
@@ -609,7 +611,7 @@
       };
       try {
         const opts = o2.raw
-          ? { format: 'orig', captions: { on: false }, start: st.start, end: st.end }
+          ? { format: 'orig', captions: { on: false }, start: st.start, end: st.end, fixArts: false }
           : renderOpts(st, audio);
         if (st.title && st.title !== clip.title)
           api(`/uploads/${upload.id}/clips/${clip.id}`, { method: 'PATCH', json: { title: st.title } }).catch(() => {});
@@ -812,6 +814,7 @@
       format: e.format || 'orig',
       crop: e.crop || { x: 0.5, y: 0.5 },
       zoom: e.zoom || 1,
+      fixArts: e.fixArts !== false, // artes fixas (logo da igreja) neste corte
       layout: ['painel', 'full'].includes(e.layout) ? e.layout : 'auto',
       bw: !!e.bw,
       hq: !!e.hq,

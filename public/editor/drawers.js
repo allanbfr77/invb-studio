@@ -341,7 +341,7 @@
         return `<h3>Mídia</h3><p class="dlx-sub" style="margin-top:0">Adicione imagens sobre o corte. Arraste para posicionar, redimensione e defina quando aparecem.</p><h4>Sua biblioteca</h4><p class="dlx-sub" style="margin:0 0 10px">PNG, JPEG ou WebP, até 8 MB. Só imagem parada.</p>
           <div class="dlx-lib">${
             (st.lib || [])
-              .filter((l) => l.kind !== 'art')
+              .filter((l) => l.kind !== 'art' && l.kind !== 'fixed')
               .map(
                 (l) =>
                   `<div class="li"><button data-add="${l.id}" title="${esc(l.name)}"><img src="/api/library/${l.id}/file" alt="${esc(l.name)}"></button><button class="x" data-lib-del="${l.id}" aria-label="Excluir da biblioteca">✕</button></div>`,

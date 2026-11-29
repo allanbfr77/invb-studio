@@ -253,7 +253,19 @@ b { font-family: 'Montserrat ExtraBold'; font-size: 34px; color: #c48a12; letter
         ],
         [500, 500, 'Quadrado'],
       ];
-      return `<h3>Arte</h3><p class="dlx-sub" style="margin-top:0">Desenhe com <b>HTML e CSS</b>: faixas, selos, molduras, setas. A arte vira uma imagem transparente sobre o vídeo, igual à prévia.</p>
+      const fx = shared.fixArtsList || [];
+      return `<h3>Arte</h3>
+        <h4 style="margin-top:0">Artes fixas — em todo corte</h4>
+        <p class="dlx-sub" style="margin-top:0">A logo da igreja e as artes que você importar entram em <b>todos os cortes exportados</b>, por cima do vídeo. Use PNG com fundo transparente, no tamanho do vídeo (1080×1920 no vertical). Num corte específico, dá para tirar no painel da esquerda (“Artes fixas”).</p>
+        <div class="fx-arts">${fx
+          .map(
+            (x) =>
+              `<div class="fx-art"><div class="th"><img src="${esc(x.url)}" alt=""></div><div class="nm"><b>${esc(x.name)}</b><small>${x.builtin ? 'Vem com o app' : 'Importada'} · ${x.on ? 'em todo corte' : 'desligada'}</small></div>${shared.sw('fx-on-' + esc(x.id), !!x.on)}${x.builtin ? '' : `<button class="del" data-fx-rm="${esc(x.id)}" aria-label="Excluir a arte ${esc(x.name)}" title="Excluir">✕</button>`}</div>`,
+          )
+          .join('')}</div>
+        <div class="fx-drop" id="fx-drop" role="button" tabindex="0">⬆ <b>Importar arte</b> — clique, arraste a imagem aqui ou cole (Ctrl/Cmd+V)<input type="file" id="fx-file" accept="image/png,image/jpeg,image/webp" hidden></div>
+        <p class="dlx-hint">Do <b>Canva</b>: no design (1080×1920), <i>Compartilhar → Baixar → PNG</i>, marque <i>Fundo transparente</i> e arraste o arquivo aqui.</p>
+        <p class="dlx-sub" style="margin-top:14px">Ou desenhe com <b>HTML e CSS</b>: faixas, selos, molduras, setas. A arte vira uma imagem transparente sobre o vídeo, igual à prévia.</p>
         <h4>Minhas artes</h4>
         <div class="dlx-grid">${
           mine
@@ -366,6 +378,67 @@ b { font-family: 'Montserrat ExtraBold'; font-size: 34px; color: #c48a12; letter
         const e = $('#' + id, dr);
         if (e) e.addEventListener(ev, fn);
       };
+      // artes fixas: ligar/desligar, tirar da lista, importar (arquivo, arrastar, colar)
+      const refreshFix = () => shared.loadFixArts().then(() => st.panel === 'arte' && shared.drawDrawer());
+      for (const x of shared.fixArtsList || []) {
+        const sw = $('#fx-on-' + x.id, dr);
+        if (sw)
+          sw.onclick = async () => {
+            try {
+              await api('/fixed-arts/' + x.id, { method: 'PATCH', json: { on: !x.on } });
+            } catch (e) {
+              toast(e.message);
+            }
+            refreshFix();
+          };
+      }
+      $$('[data-fx-rm]', dr).forEach(
+        (b) =>
+          (b.onclick = async () => {
+            const it = (shared.fixArtsList || []).find((x) => x.id === b.dataset.fxRm);
+            if (!it || !window.confirm(`Excluir a arte fixa “${it.name}”? Ela sai de todos os cortes exportados daqui em diante.`)) return;
+            try {
+              await api('/fixed-arts/' + it.id, { method: ['DEL', 'ETE'].join('') });
+            } catch (e) {
+              toast(e.message);
+            }
+            refreshFix();
+          }),
+      );
+      const upFix = async (file) => {
+        if (!file || !/^image\/(png|jpeg|webp)$/.test(file.type)) return toast('Use uma imagem PNG, JPEG ou WebP.');
+        toast('Importando a arte…');
+        try {
+          await xh('/api/fixed-arts?name=' + encodeURIComponent(file.name || 'Arte'), file, file.type);
+          toast('Arte importada: ela entra em todos os cortes exportados.');
+        } catch (e) {
+          toast(e.message);
+        }
+        refreshFix();
+      };
+      const drop = $('#fx-drop', dr),
+        fin = $('#fx-file', dr);
+      if (drop && fin) {
+        drop.onclick = (e) => e.target !== fin && fin.click();
+        drop.onkeydown = (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), fin.click());
+        fin.onchange = () => upFix(fin.files[0]);
+        drop.ondragover = (e) => (e.preventDefault(), drop.classList.add('over'));
+        drop.ondragleave = () => drop.classList.remove('over');
+        drop.ondrop = (e) => {
+          e.preventDefault();
+          drop.classList.remove('over');
+          upFix(e.dataTransfer.files[0]);
+        };
+        // colar uma imagem copiada (Ctrl/Cmd+V) com a gaveta Arte aberta
+        if (!shared.fixPasteOn) {
+          shared.fixPasteOn = true;
+          document.addEventListener('paste', (e) => {
+            if (st.panel !== 'arte' || (e.target.closest && e.target.closest('input,textarea'))) return;
+            const f = [...(e.clipboardData ? e.clipboardData.files : [])].find((x) => /^image\//.test(x.type));
+            if (f) upFix(f);
+          });
+        }
+      }
       const a = st.artDraft;
       preview(dr);
       let t = null;

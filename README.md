@@ -277,6 +277,11 @@ faltar e baixa (ou envia) cada corte da aba, um por vez.
 - **Fontes padrão da legenda**: Poppins ExtraBold, com as palavras-chave em Playfair Display Black itálica (a direção de
   arte usa sempre estas, fora da Liberdade total; o estilo padrão "Branco forte" também). Uma cor só nas
   palavras-chave, a mesma no vídeo inteiro (sem a segunda cor alternando).
+- **Artes fixas** (gaveta Arte → "Artes fixas — em todo corte"): imagens que entram em todo corte exportado, por cima
+  de tudo (até do blackout). A logo Nova Vida Botafogo vem com o app (`public/img/arte-logo-igreja.png`) e já ligada.
+  Importar: clique, arraste ou cole (Ctrl/Cmd+V) um PNG transparente no tamanho do vídeo (1080×1920 no vertical); do
+  Canva, *Compartilhar → Baixar → PNG* com *Fundo transparente*. Cada arte liga/desliga; num corte específico, o painel
+  da esquerda tem "Artes fixas" para tirar. Lista em `data/fixed-arts.json` (`lib/fixed-arts.js`).
 - **Versículos na legenda**: a direção de arte reconhece a citação ("Mateus capítulo 2, verso 3") e corrige a escrita
   — livro com maiúscula, vírgula, texto lido entre aspas — só mudando maiúscula, pontuação e aspas da mesma palavra,
   então cada palavra mantém o tempo exato da fala (texto corrigido com o mesmo número de palavras não perde a sincronia).
