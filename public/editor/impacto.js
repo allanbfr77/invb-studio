@@ -287,7 +287,7 @@
         bo = has('blackout');
       card.style.opacity = c || bo ? 1 : 0;
       card.classList.toggle('bo', !!bo); // blackout entra e sai mais devagar (0,3 s), igual à exportação
-      if (c || bo) card.style.background = bo ? '#070707' : c.color || '#000';
+      if (c || bo) card.style.background = bo ? '#000000' : c.color || '#000';
       const fl = has('flash');
       flash.style.opacity = fl
         ? (0.6 * Math.max(0, 1 - (t - fl.start) / Math.min(0.35, fl.end - fl.start))).toFixed(2)
@@ -309,6 +309,9 @@
     // ws: palavras do corte ({ t, s, e } em segundos desde o início do corte)
     function buildImpact(ws, o = {}) {
       if (STACKS[o.layout] && o.layout !== 'empilhado') return buildStack(ws, o);
+      // frase longa (mais de 6 palavras): uma palavra por linha ficaria alta demais — vai em linhas centralizadas, com
+      // a parte-chave no par de fontes do corte (a frase inteira fica junta, nada importante de fora)
+      if (ws.filter((w) => clean(w.t)).length > 6) return buildStack(ws, { ...o, layout: 'linhas' });
       let P = o.P || PRESETS[o.preset] || PRESETS.vermelho;
       // na cartela (tela de cor), o texto é a estrela: tudo maior, como num pôster
       if (o.card && P.big && P.small)
@@ -493,38 +496,50 @@
         }
         return out;
       };
-      const SANS = { font: 'Inter Black', upper: false, italic: false },
-        SERIF = { font: 'Instrument Serif', upper: false, italic: true },
-        COND = { font: 'Anton', upper: true, italic: false };
+      // as fontes que a direção de arte escolheu para o corte (o par que contrasta): a pequena na frase, a grande na
+      // parte-chave; sem desenho, o par clássico
+      const SANS = { font: (P.small && P.small.font) || 'Inter Black', upper: !!(P.small && P.small.upper), italic: !!(P.small && P.small.italic) },
+        SERIF = { font: (P.big && P.big.font) || 'Instrument Serif', upper: !!(P.big && P.big.upper), italic: P.big ? !!P.big.italic : true },
+        COND = { font: (P.big && P.big.font) || 'Anton', upper: true, italic: !!(P.big && P.big.italic) };
       let lines = []; // { ws, f, size, color }
       const left = lay === 'editorial' || lay === 'faixa';
       const x0 = vert ? 0.08 : 0.07,
         maxW = lay === 'blackout' ? 0.84 : lay === 'faixa' ? 0.84 : vert ? 0.78 : ar > 1.1 ? 0.5 : 0.8;
-      if (lay === 'editorial' || lay === 'blackout') {
+      if (lay === 'editorial' || lay === 'blackout' || lay === 'linhas') {
         // a parte-chave começa na primeira palavra forte; se ela abre a frase, a chave são as 1 ou 2 últimas
         let k = words.findIndex((w) => bigI.has(w.i));
         if (k <= 0) k = words.length > 1 ? Math.max(1, words.length - 2) : 0;
+        // a parte-chave vai da primeira à última palavra forte (no máximo 4 palavras); o que vem depois volta à
+        // fonte da frase — numa frase longa, só o coração dela fica em destaque
+        let k2 = k;
+        words.forEach((w, j) => {
+          if (j > k && bigI.has(w.i) && j - k < 4) k2 = j;
+        });
+        if (k2 === k && words.length - k <= 3) k2 = words.length - 1;
         const pre = words.slice(0, k),
-          key = words.slice(k);
+          key = words.slice(k, k2 + 1),
+          post = words.slice(k2 + 1);
         const top = lay === 'blackout' ? (vert ? 0.1 : 0.12) : vert ? 0.092 : 0.1;
         let size = top;
         // diminui até caber: a frase em até 2 linhas e a chave (maior, serifa) em até 2
         for (; size > 0.035; size *= 0.94) {
-          const a = wrap(pre, SANS, size, maxW),
+          const a = wrap(pre, SANS, size, maxW).concat(wrap(post, SANS, size, maxW)),
             b = wrap(key, SERIF, size * 1.18, maxW);
-          if (a.length <= 2 && b.length <= 2 && [...pre, ...key].every((w) => wFrac(SANS.font, w.t, false, false, size) <= maxW))
+          const lim = words.length > 8 ? 3 : 2; // frase longa: até 3 linhas de cada parte
+          if (a.length <= lim && b.length <= lim && [...pre, ...key].every((w) => wFrac(SANS.font, w.t, false, false, size) <= maxW))
             break;
         }
         lines = [
           ...wrap(pre, SANS, size, maxW).map((l) => ({ ws: l, f: SANS, size, color: '#ffffff' })),
           ...wrap(key, SERIF, size * 1.18, maxW).map((l) => ({ ws: l, f: SERIF, size: size * 1.18, color: accent })),
+          ...wrap(post, SANS, size, maxW).map((l) => ({ ws: l, f: SANS, size, color: '#ffffff' })),
         ];
       } else if (lay === 'faixa') {
         let size = vert ? 0.092 : 0.1;
         const room = 0.255; // da borda de cima da faixa (65,5%) até acima dos botões do app
         for (; size > 0.03; size *= 0.94) {
           const ls = wrap(words, SANS, size, maxW);
-          if (ls.length <= 3 && ls.length * size * 0.82 <= room) break;
+          if (ls.length <= 4 && ls.length * size * 0.82 <= room) break;
         }
         const ls = wrap(words, SANS, size, maxW);
         const hot = ls.map((l) => l.some((w) => bigI.has(w.i)));
@@ -619,7 +634,8 @@
           outline: onDark ? null : { color: '#000000', w: 1.5 },
           shadow: onDark ? 0 : 2,
           ab: true,
-          anim: lay === 'bloco' ? o.anim || 'pop' : lay === 'blackout' ? 'fade' : 'blur',
+          // entrada limpa (subindo de leve): o desfoque deixava a palavra com cara de defeito no primeiro instante
+          anim: lay === 'bloco' ? o.anim || 'pop' : lay === 'blackout' ? 'fade' : 'slide',
           grp,
           lay,
         };
@@ -761,7 +777,7 @@
 
     /* ----- Claude: sugere a edição inteira lendo a fala ----- */
     // o que a direção de arte muda (para guardar e poder voltar)
-    const DESIGN_KEYS = ['cap', 'overlays', 'fx', 'look', 'layout', 'designV', 'crop', 'zoom', 'broll', 'sfx', 'music'];
+    const DESIGN_KEYS = ['cap', 'overlays', 'fx', 'look', 'layout', 'designV', 'crop', 'zoom', 'broll', 'sfx', 'music', 'edits'];
     const designSnap = () => JSON.parse(JSON.stringify(Object.fromEntries(DESIGN_KEYS.map((k) => [k, st[k] ?? null]))));
     const backToPrev = () => {
       if (!st.prevDesign) return;
@@ -851,7 +867,19 @@
         }
         if (shared.drawLeft) shared.drawLeft();
         if (shared.layoutStage) shared.layoutStage();
-        st.layout = r.layout === 'painel' ? 'painel' : 'auto'; // faixa preta embaixo (ou o estilo da legenda decide)
+        st.layout = 'full'; // tela cheia (pedido da equipe): a faixa preta só aparece nas frases "na faixa preta"
+        // versículos: o livro com maiúscula, vírgula entre capítulo e verso e o texto lido entre aspas (a mesma palavra,
+        // então cada uma mantém o tempo da fala)
+        for (const f of r.textFixes || []) {
+          const w = ws[f.i];
+          if (!w || w.seg === undefined || w.k === undefined) continue;
+          const orig = (shared.words || []).filter((x) => x.seg === w.seg).map((x) => x.t);
+          const cur = st.edits[w.seg] !== undefined ? st.edits[w.seg].split(/\s+/).filter(Boolean) : orig;
+          if (cur.length !== w.n || !cur[w.k]) continue;
+          cur[w.k] = f.t;
+          st.edits[w.seg] = cur.join(' ');
+          shared.wordsDirty = true;
+        }
         st.prevDesign = before; // o desenho de antes fica guardado (botão "Voltar ao desenho anterior")
         st.designV = 5; // versão do desenho (o editor avisa quando um corte tem textos de uma direção de arte antiga)
         // título-gancho no topo
@@ -882,7 +910,7 @@
             anim: r.impact ? r.impact.anim : p.anim || ui.anim,
             card: !!p.card,
             cardColor: p.cardColor || '#000000',
-            layout: STACKS[p.stack] ? p.stack : 'empilhado', // editorial, bloco, na faixa preta ou blackout
+            layout: STACKS[p.stack] ? p.stack : 'empilhado', // empilhado, editorial, bloco, na faixa preta ou blackout
           });
           if (!n) continue;
           st.overlays.slice(-n).forEach((o) => (o.ai = true));

@@ -294,7 +294,7 @@
 .capin.a-slide{animation:capSlide .18s ease-out}
 .capin.a-zoom{animation:capZoom .17s ease-out}
 .cap-blurin{display:inline-block;animation:capBlurIn .22s ease-out}
-@keyframes capBlurIn{0%{filter:blur(7px);opacity:.45}100%{filter:none;opacity:1}}
+@keyframes capBlurIn{0%{filter:blur(3px);opacity:.3}100%{filter:none;opacity:1}}
 .cap-slam{display:inline-block;animation:capSlam .14s ease-out}
 @keyframes capSlam{0%{transform:scale(1.4);opacity:.5}100%{transform:none;opacity:1}}
 .cap-bounce{display:inline-block;animation:capBounce .16s linear}
@@ -317,12 +317,12 @@
 @keyframes imp-shake{0%{translate:0 0}25%{translate:1.2% -.8%}50%{translate:-1% 1%}75%{translate:.8% .9%}100%{translate:0 0}}
 /* entrada dos textos */
 .dlx-ovt span.an-pop{animation:an-pop .34s cubic-bezier(.2,.7,.3,1) both}
-.dlx-ovt span.an-blur{animation:an-blur .34s cubic-bezier(.2,.7,.3,1) both}
+.dlx-ovt span.an-blur{animation:an-blur .24s cubic-bezier(.2,.7,.3,1) both}
 .dlx-ovt span.an-zoom{animation:an-zoom .34s cubic-bezier(.2,.7,.3,1) both}
 .dlx-ovt span.an-slide{animation:an-slide .34s cubic-bezier(.2,.7,.3,1) both}
 .dlx-ovt span.an-fade{animation:an-fade .3s linear both}
 @keyframes an-pop{0%{transform:scale(.82);opacity:0}100%{transform:scale(1);opacity:1}}
-@keyframes an-blur{0%{filter:blur(6px);opacity:0}100%{filter:blur(0);opacity:1}}
+@keyframes an-blur{0%{filter:blur(2px);opacity:0}100%{filter:blur(0);opacity:1}}
 @keyframes an-zoom{0%{transform:scale(1.28);opacity:0}100%{transform:scale(1);opacity:1}}
 @keyframes an-slide{0%{transform:translateY(.4em);opacity:0}100%{transform:none;opacity:1}}
 @keyframes an-fade{0%{opacity:0}100%{opacity:1}}
@@ -426,6 +426,7 @@
 /* transições suaves na prévia (a exportação faz o mesmo) */
 .imp-card{transition:opacity .12s linear!important}
 .imp-card.bo{transition:opacity .3s linear!important}
+.imp-card.bo::after{display:none} /* blackout: preto 100% sólido */
 .apo-layer img,.apo-layer video{animation:apo-in .2s ease-out both}
 @keyframes apo-in{from{opacity:0}to{opacity:1}}
 .imp-fx .imp-vig{transition:opacity .25s ease}

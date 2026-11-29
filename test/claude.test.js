@@ -458,7 +458,7 @@ test('direção de arte com liberdade total: legenda desenhada do zero, com segu
   assert.equal(r.impact.accent, '#e8c07d');
 });
 
-test('direção de arte: disposição de cada frase (editorial, bloco, faixa) e no máximo 1 blackout, curto e fora do começo', async () => {
+test('direção de arte: disposição de cada frase (empilhado é o padrão) e no máximo 1 blackout, curto e fora do começo', async () => {
   const { designEdit } = require('../lib/claude');
   const words = [];
   const times = [];
@@ -495,9 +495,47 @@ test('direção de arte: disposição de cada frase (editorial, bloco, faixa) e 
     times,
     format: '9:16',
   });
-  assert.deepEqual(schema.properties.phrases.items.properties.stack.enum, ['editorial', 'bloco', 'faixa', 'blackout']);
+  assert.deepEqual(schema.properties.phrases.items.properties.stack.enum, ['empilhado', 'editorial', 'bloco', 'faixa', 'blackout']);
   assert.deepEqual(
     r.phrases.map((p) => p.stack),
-    ['editorial', 'blackout', 'bloco', 'editorial', 'editorial'],
+    ['empilhado', 'blackout', 'bloco', 'empilhado', 'empilhado'],
   ); // a 6ª frase passa do limite de 5 frases
+});
+
+test('direção de arte: versículo na legenda — só maiúscula, pontuação e aspas (a mesma palavra, mantém o tempo)', async () => {
+  const { designEdit } = require('../lib/claude');
+  const words = 'como diz mateus capítulo 2 verso 3 eis que vieram magos do oriente'.split(' ');
+  const r = await designEdit({
+    ask: async () => ({
+      scene: 'x',
+      subject_side: 'center',
+      concept: 'x',
+      caption: { style: 'Palavra por palavra/Dourado', accent: '#ffd23f', accent2: '', position: 'bottom', size: 18, keywords: [] },
+      impact: {},
+      phrases: [],
+      fx: [],
+      look: 'cinematico',
+      note: '',
+      text_fixes: [
+        { i: 2, t: 'Mateus' },
+        { i: 4, t: '2,' },
+        { i: 7, t: '“Eis' },
+        { i: 12, t: 'oriente.”' },
+        { i: 9, t: 'chegaram' }, // outra palavra: recusada
+        { i: 10, t: 'magos do' }, // juntar palavras: recusada
+        { i: 99, t: 'x' },
+      ],
+    }),
+    name: 't',
+    words,
+    times: words.map((_, i) => [i * 0.5, i * 0.5 + 0.4]),
+    format: '9:16',
+  });
+  assert.deepEqual(r.textFixes, [
+    { i: 2, t: 'Mateus' },
+    { i: 4, t: '2,' },
+    { i: 7, t: '“Eis' },
+    { i: 12, t: 'oriente.”' },
+  ]);
+  assert.equal(r.layout, 'full'); // tela cheia por padrão
 });

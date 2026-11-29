@@ -168,20 +168,28 @@
       for (const sg of segs) {
         if (sg.end <= st.start || sg.t >= st.end) continue;
         const ed = st.edits[sg.id];
+        const orig = shared.words.filter((w) => w.seg === sg.id);
+        const parts = ed !== undefined ? ed.split(/\s+/).filter(Boolean) : null;
         const ws =
           ed !== undefined
-            ? approx(sg, ed)
-            : shared.words.filter((w) => w.seg === sg.id).length
-              ? shared.words.filter((w) => w.seg === sg.id)
+            ? // texto corrigido com o mesmo número de palavras: cada palavra mantém o tempo exato (igual à exportação)
+              orig.length === parts.length
+              ? orig.map((w, k) => ({ ...w, t: parts[k] }))
+              : approx(sg, ed)
+            : orig.length
+              ? orig
               : approx(sg, sg.text);
-        for (const w of ws)
+        ws.forEach((w, k) => {
           if (w.t && w.e > st.start && w.s < st.end && !gone(w))
             out.push({
               t: w.t,
               s: Math.max(w.s, st.start) - st.start,
               e: Math.min(w.e, st.end) - st.start,
               seg: sg.id,
+              k, // posição da palavra no trecho (para corrigir uma palavra só)
+              n: ws.length,
             });
+        });
       }
       relCache = out;
       shared.wordsDirty = false;

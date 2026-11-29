@@ -30,7 +30,7 @@ test('frase que se revela: alinhada à esquerda, no topo da faixa preta, palavra
   assert.equal(+f[21], Math.round(1920 * 0.655)); // topo da faixa preta
   assert.equal(+f[13], -3); // letras juntas
   const ev = a.split('\n').filter((l) => l.startsWith('Dialogue: 1,'));
-  assert.ok(ev.some((l) => /\\blur14\\alpha&H90&\\t\(0,220,\\blur0\\alpha&H00&\)/.test(l)));
+  assert.ok(ev.some((l) => /\\blur6\\alpha&HB0&\\t\(0,200,\\blur0\\alpha&H00&\)/.test(l)));
   assert.equal(cleanOpts({ layout: 'painel' }).layout, 'painel');
   assert.equal(cleanOpts({ layout: 'x' }).layout, 'auto');
   // "auto": o estilo decide — a Frase que se revela traz a faixa preta junto; "full" desliga
@@ -83,4 +83,13 @@ test('texto alinhado à esquerda (editorial / faixa preta): a borda esquerda fic
 test('blackout: tela quase preta com fade de 0,3 s no trecho', () => {
   const opt = cleanOpts({ format: '9:16', fx: [{ type: 'blackout', start: 1, end: 3 }] });
   assert.deepEqual(opt.fx.map((f) => f.type), ['blackout']);
+});
+
+test('texto corrigido com o mesmo número de palavras mantém o tempo exato de cada palavra', () => {
+  const opt = cleanOpts({ captions: { on: true, size: 18 }, format: '9:16', edits: { 0: 'Quem casa para se fazer “feliz” não entendeu o casamento.' } });
+  opt.format = '9:16';
+  const a = buildAss(tr, { start: 0, end: 6 }, opt, 1080, 1920, (t) => t);
+  // "feliz" (6ª palavra) começa em 2,5 s, como na fala
+  const ev = a.split('\n').filter((l) => l.startsWith('Dialogue: 1,') && /“feliz”/i.test(l));
+  assert.ok(ev.length && ev[0].includes('0:00:02.50'), ev[0]);
 });
