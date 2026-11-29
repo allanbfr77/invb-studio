@@ -402,7 +402,9 @@ test('direção de arte: sem gancho no topo nem zoom automático, efeitos sóbri
   assert.equal(r.hook, undefined); // a equipe não quer título fixo no topo
   assert.equal(r.punch, undefined); // nem os mini zooms automáticos
   assert.equal(r.caption.kc, '#ffd23f');
-  assert.equal(r.caption.kc2, '#f2ebdd');
+  assert.equal(r.caption.kc2, ''); // uma cor só nas palavras-chave (a segunda cor não alterna mais)
+  assert.equal(r.caption.font, 'Poppins ExtraBold'); // fonte padrão da equipe
+  assert.equal(r.caption.kf, 'Playfair Display Black');
   assert.equal(r.caption.size, 16); // 16 é o mínimo (legenda pequena some no celular)
 });
 
@@ -572,8 +574,10 @@ test('direção de arte: linhas por padrão, no máximo 1 bloco e as frases de i
     r.phrases.map((p) => p.stack),
     ['empilhado', 'bloco', 'empilhado'], // editorial e faixa são só para a equipe; no máximo 1 bloco
   );
-  const cs = CSL.resolve({ style: 'Palavra por palavra/Editorial' });
-  assert.equal(r.impact.small.font, cs.font);
+  const cs = CSL.resolve(r.caption); // a legenda com as fontes padrão da equipe
+  assert.equal(cs.font, 'Poppins ExtraBold');
+  assert.equal(r.impact.small.font, 'Poppins ExtraBold');
+  assert.equal(r.impact.big.font, 'Playfair Display Black');
   const fams = new Set([cs.font, cs.kf, r.impact.big.font, r.impact.small.font].filter(Boolean));
   assert.ok(fams.size <= 2, [...fams].join(', '));
 });

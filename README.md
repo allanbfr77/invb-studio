@@ -274,6 +274,9 @@ faltar e baixa (ou envia) cada corte da aba, um por vez.
   antes da palavra forte numa linha, a palavra forte grande na cor de destaque, o resto numa linha); **Bloco** — as
   linhas todas na mesma largura, em maiúsculas, para no máximo 1 frase forte por corte; **Blackout** — no máximo 1.
   Editorial e Na faixa preta continuam na gaveta para usar à mão (a IA não usa).
+- **Fontes padrão da legenda**: Poppins ExtraBold, com as palavras-chave em Playfair Display Black itálica (a direção de
+  arte usa sempre estas, fora da Liberdade total; o estilo padrão "Branco forte" também). Uma cor só nas
+  palavras-chave, a mesma no vídeo inteiro (sem a segunda cor alternando).
 - **Versículos na legenda**: a direção de arte reconhece a citação ("Mateus capítulo 2, verso 3") e corrige a escrita
   — livro com maiúscula, vírgula, texto lido entre aspas — só mudando maiúscula, pontuação e aspas da mesma palavra,
   então cada palavra mantém o tempo exato da fala (texto corrigido com o mesmo número de palavras não perde a sincronia).

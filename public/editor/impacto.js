@@ -892,6 +892,8 @@
               kc2: c.kc2 || '',
               kwWords: c.kwWords,
               words: null,
+              // fontes padrão da equipe (Poppins ExtraBold + Playfair Display Black itálica nas palavras-chave)
+              ...(c.font ? { font: c.font, kf: c.kf || '', ki: !!c.ki } : {}),
             };
           st.styleChosen = true;
           shared.wordsDirty = true;

@@ -267,7 +267,9 @@
       PP,
       'Branco forte',
       {
-        font: 'Montserrat Black',
+        font: 'Poppins ExtraBold', // fonte padrão da equipe
+        kf: 'Playfair Display Black',
+        ki: true,
         upper: true,
         scale: 1.25,
         mode: 'words1',
