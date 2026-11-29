@@ -577,3 +577,36 @@ test('direção de arte: no máximo 1 disposição diferente do empilhado e as f
   const fams = new Set([cs.font, cs.kf, r.impact.big.font, r.impact.small.font].filter(Boolean));
   assert.ok(fams.size <= 2, [...fams].join(', '));
 });
+
+test('direção de arte: "manter a legenda atual" — ao refazer, o estilo e as cores da legenda aprovada ficam', async () => {
+  const { designEdit } = require('../lib/claude');
+  const words = 'Deus prefere um vaso quebrado e sincero a uma porcelana inteira'.split(' ');
+  let sys = '';
+  const r = await designEdit({
+    ask: async (q) => {
+      sys = JSON.stringify(q.system);
+      return {
+        scene: 'x',
+        subject_side: 'center',
+        concept: 'x',
+        caption: { style: 'Palavra por palavra/Neon', accent: '#ffd23f', accent2: '', position: 'bottom', size: 20, keywords: [] },
+        impact: {},
+        phrases: [],
+        fx: [],
+        look: 'cinematico',
+        note: '',
+        text_fixes: [],
+      };
+    },
+    name: 't',
+    words,
+    times: words.map((_, i) => [i * 0.5, i * 0.5 + 0.4]),
+    format: '9:16',
+    keep: { style: 'Palavra por palavra/Dourado', kc: '#E8C07D', kc2: '', pos: 'middle', size: 17 },
+  });
+  assert.equal(r.caption.style, 'Palavra por palavra/Dourado');
+  assert.equal(r.caption.kc, '#e8c07d');
+  assert.equal(r.caption.pos, 'middle');
+  assert.equal(r.caption.size, 17);
+  assert.match(sys, /LEGENDA JÁ APROVADA/);
+});

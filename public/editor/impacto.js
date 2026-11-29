@@ -209,6 +209,7 @@
     ui.withImages = true;
     ui.withSound = true;
     ui.withMusic = true;
+    ui.keep = true; // ao refazer: manter a legenda que já está no corte (só refaz frases, blackout e efeitos)
     ui.free = false; // liberdade total: o Claude ignora estilos prontos, paletas e o que a equipe já tinha feito
     ui.stage = '';
     if (!Array.isArray(st.fx)) st.fx = [];
@@ -810,6 +811,11 @@
             end: st.end,
             crop: st.crop,
             free: !!ui.free,
+            // manter a legenda já aprovada (quando o corte já tem um desenho da direção de arte)
+            keep:
+              ui.keep && !ui.free && st.cap && st.cap.on !== false && st.cap.style && st.designV >= 5
+                ? { style: st.cap.style, kc: st.cap.kc, kc2: st.cap.kc2, pos: st.cap.pos, size: st.cap.size }
+                : null,
           },
         });
         // a legenda do corte inteiro, desenhada para este vídeo
@@ -996,7 +1002,7 @@
       return `<h3>Impacto</h3><p class="dlx-sub" style="margin-top:0">As palavras fortes entram grandes no tempo da fala, com cartelas, efeitos e a cor do vídeo. A prévia mostra; o "Baixar corte" sai igual.</p>
         ${
           ai
-            ? `<div class="imp-all">${yn('withImages', 'Imagens de apoio', ui.withImages, ctx.broll)}${yn('withSound', 'Efeitos sonoros', ui.withSound)}${yn('withMusic', 'Música de fundo', ui.withMusic, ctx.musicSearch)}${yn('free', 'Liberdade total (ignora estilos e pré-ajustes)', ui.free)}
+            ? `<div class="imp-all">${yn('withImages', 'Imagens de apoio', ui.withImages, ctx.broll)}${yn('withSound', 'Efeitos sonoros', ui.withSound)}${yn('withMusic', 'Música de fundo', ui.withMusic, ctx.musicSearch)}${st.designV >= 5 && st.cap && st.cap.style ? yn('keep', 'Manter a legenda atual (refaz só frases, blackout e efeitos)', ui.keep && !ui.free) : ''}${yn('free', 'Liberdade total (ignora estilos e pré-ajustes)', ui.free)}
               <button class="ap-btn pri imp-ai" id="imp-ai" ${ui.busy ? 'disabled' : ''}>${ui.busy ? esc(ui.stage || 'O Claude está montando…') : '✨ Direção de arte com o Claude'}</button>${st.prevDesign && !ui.busy ? '<button class="ap-btn" id="imp-prev" style="width:100%;justify-content:center;margin-top:6px">↩ Voltar ao desenho anterior</button>' : ''}</div>
               <p class="dlx-sub">O Claude olha o vídeo, cria um conceito e desenha o corte inteiro: a legenda de todas as falas, as frases de impacto com fontes e cores próprias, cartelas, efeitos, cor${ctx.broll ? ', imagens' : ''}, sons${ctx.musicSearch ? ' e música' : ''}. Depois é só ajustar.</p>${ui.note ? `<p class="imp-note">${esc(ui.note)}</p>` : ''}`
             : ''
