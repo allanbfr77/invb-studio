@@ -309,9 +309,6 @@
     // ws: palavras do corte ({ t, s, e } em segundos desde o início do corte)
     function buildImpact(ws, o = {}) {
       if (STACKS[o.layout] && o.layout !== 'empilhado') return buildStack(ws, o);
-      // frase longa (mais de 6 palavras): uma palavra por linha ficaria alta demais — vai em linhas centralizadas, com
-      // a parte-chave no par de fontes do corte (a frase inteira fica junta, nada importante de fora)
-      if (ws.filter((w) => clean(w.t)).length > 6) return buildStack(ws, { ...o, layout: 'linhas' });
       let P = o.P || PRESETS[o.preset] || PRESETS.vermelho;
       // na cartela (tela de cor), o texto é a estrela: tudo maior, como num pôster
       if (o.card && P.big && P.small)
@@ -577,8 +574,10 @@
             : /[A-ZÀ-Ý]/.test(t)
               ? v.c
               : v.x;
+        // acentos em maiúsculas (Ã, É, Ô...) sobem acima da altura das maiúsculas: entram no espaço de cima da linha
+        const accUp = (l.f.upper ? t.toUpperCase() : t).match(/[ÀÁÂÃÉÊÍÓÔÕÚ]/) ? l.size * 0.17 : 0;
         return {
-          up: l.size * hAbove,
+          up: l.size * hAbove + accUp,
           down: !l.f.upper && /[gjpqyç,;]/.test(t) ? l.size * v.g : 0,
           desc: l.size * v.b,
         };

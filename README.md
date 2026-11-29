@@ -260,9 +260,9 @@ faltar e baixa (ou envia) cada corte da aba, um por vez.
   esquerda no preto embaixo) e **Blackout** (a tela escurece, só a frase-chave fica, a voz continua). Blackout: no
   máximo 1 por corte, só numa frase curta e forte (até 7 palavras), nunca nos 3 primeiros segundos — se o corte não
   tem essa frase, não leva. Linhas empilhadas pela altura real das letras, prévia igual à exportação. O padrão é o
-  Empilhado, com o par de fontes do corte; frase longa (mais de 6 palavras) vira linhas centralizadas, com só o
-  coração da frase em destaque. A frase vai até 12 palavras (a ideia inteira, sem deixar a parte importante de fora).
-  Tela cheia por padrão (a faixa preta só nas frases "Na faixa preta"); blackout em preto 100% sólido.
+  Empilhado, com o par de fontes do corte (frases de até 8 palavras, como no corte que a equipe aprovou).
+  Tela cheia por padrão (a faixa preta só nas frases "Na faixa preta"); blackout em preto 100% sólido, entrando em
+  0,12 s e saindo em 0,18 s.
 - **Versículos na legenda**: a direção de arte reconhece a citação ("Mateus capítulo 2, verso 3") e corrige a escrita
   — livro com maiúscula, vírgula, texto lido entre aspas — só mudando maiúscula, pontuação e aspas da mesma palavra,
   então cada palavra mantém o tempo exato da fala (texto corrigido com o mesmo número de palavras não perde a sincronia).

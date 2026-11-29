@@ -433,7 +433,7 @@
 .dlx-warn code{background:var(--surface-2);padding:1px 5px;border-radius:4px}
 /* transições suaves na prévia (a exportação faz o mesmo) */
 .imp-card{transition:opacity .12s linear!important}
-.imp-card.bo{transition:opacity .3s linear!important}
+.imp-card.bo{transition:opacity .15s linear!important}
 .imp-card.bo::after{display:none} /* blackout: preto 100% sólido */
 .apo-layer img,.apo-layer video{animation:apo-in .2s ease-out both}
 @keyframes apo-in{from{opacity:0}to{opacity:1}}
