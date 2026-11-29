@@ -495,7 +495,7 @@ test('direção de arte: disposição de cada frase (empilhado é o padrão) e n
     times,
     format: '9:16',
   });
-  assert.deepEqual(schema.properties.phrases.items.properties.stack.enum, ['empilhado', 'editorial', 'bloco', 'faixa', 'blackout']);
+  assert.deepEqual(schema.properties.phrases.items.properties.stack.enum, ['empilhado', 'bloco', 'blackout']);
   assert.deepEqual(
     r.phrases.map((p) => p.stack),
     ['empilhado', 'blackout', 'bloco', 'empilhado', 'empilhado'],
@@ -540,7 +540,7 @@ test('direção de arte: versículo na legenda — só maiúscula, pontuação e
   assert.equal(r.layout, 'full'); // tela cheia por padrão
 });
 
-test('direção de arte: no máximo 1 disposição diferente do empilhado e as frases de impacto nas fontes da legenda', async () => {
+test('direção de arte: linhas por padrão, no máximo 1 bloco e as frases de impacto nas fontes da legenda', async () => {
   const { designEdit } = require('../lib/claude');
   const CSL = require('../public/caption-styles.js');
   const words = [];
@@ -570,7 +570,7 @@ test('direção de arte: no máximo 1 disposição diferente do empilhado e as f
   });
   assert.deepEqual(
     r.phrases.map((p) => p.stack),
-    ['editorial', 'empilhado', 'empilhado'],
+    ['empilhado', 'bloco', 'empilhado'], // editorial e faixa são só para a equipe; no máximo 1 bloco
   );
   const cs = CSL.resolve({ style: 'Palavra por palavra/Editorial' });
   assert.equal(r.impact.small.font, cs.font);

@@ -147,7 +147,7 @@
   const CARD_COLORS = ['#000000', '#ffffff', '#c0262d', '#f0b93a'];
   // como a frase de impacto fica na tela (os exemplos aprovados pela equipe)
   const STACKS = {
-    empilhado: 'Empilhado',
+    empilhado: 'Linhas (padrão)',
     editorial: 'Editorial',
     bloco: 'Bloco',
     faixa: 'Na faixa preta',
@@ -310,6 +310,9 @@
     /* ----- montar palavras de impacto ----- */
     // ws: palavras do corte ({ t, s, e } em segundos desde o início do corte)
     function buildImpact(ws, o = {}) {
+      // padrão (escolhido pela equipe): a frase em linhas inteiras, centralizada (antes: 1 ou 2 palavras por linha,
+      // picado); as outras disposições pelo nome
+      if (!o.card && (!o.layout || o.layout === 'empilhado')) return buildStack(ws, { ...o, layout: 'linhas' });
       if (STACKS[o.layout] && o.layout !== 'empilhado') return buildStack(ws, o);
       let P = o.P || PRESETS[o.preset] || PRESETS.vermelho;
       // na cartela (tela de cor), o texto é a estrela: tudo maior, como num pôster
@@ -504,7 +507,29 @@
       const left = lay === 'editorial' || lay === 'faixa';
       const x0 = vert ? 0.08 : 0.07,
         maxW = lay === 'blackout' ? 0.84 : lay === 'faixa' ? 0.84 : vert ? 0.78 : ar > 1.1 ? 0.5 : 0.8;
-      if (lay === 'editorial' || lay === 'blackout' || lay === 'linhas') {
+      if (lay === 'linhas') {
+        // B · linhas inteiras: o que vem antes da palavra forte numa linha (fonte pequena), a parte-chave grande (fonte
+        // grande, cor de destaque), o resto numa linha (fonte pequena) — tudo centralizado, lido de uma vez
+        let k = words.findIndex((w) => bigI.has(w.i));
+        if (k < 0) k = words.length - 1;
+        let k2 = k;
+        words.forEach((w, j) => {
+          if (j > k && bigI.has(w.i) && j - k < 3) k2 = j;
+        });
+        const pre = words.slice(0, k),
+          key = words.slice(k, k2 + 1),
+          post = words.slice(k2 + 1);
+        let small = vert ? 0.062 : 0.075;
+        const keyFit = (s) => (maxW * s) / Math.max(0.001, wFrac(SERIF.font, key.map((x) => x.t).join(' '), SERIF.upper, SERIF.italic, s));
+        // a frase pequena em até 2 linhas (diminui se precisar)
+        while (small > 0.035 && (wrap(pre, SANS, small, maxW).length > 2 || wrap(post, SANS, small, maxW).length > 2)) small *= 0.94;
+        const ks = Math.max(small * 1.3, Math.min(small * 2.05, keyFit(small * 2.05)));
+        lines = [
+          ...wrap(pre, SANS, small, maxW).map((l) => ({ ws: l, f: SANS, size: small, color: '#ffffff' })),
+          ...wrap(key, SERIF, ks, maxW).map((l) => ({ ws: l, f: SERIF, size: ks, color: accent })),
+          ...wrap(post, SANS, small, maxW).map((l) => ({ ws: l, f: SANS, size: small, color: '#ffffff' })),
+        ];
+      } else if (lay === 'editorial' || lay === 'blackout') {
         // a parte-chave começa na primeira palavra forte; se ela abre a frase, a chave são as 1 ou 2 últimas
         let k = words.findIndex((w) => bigI.has(w.i));
         if (k <= 0) k = words.length > 1 ? Math.max(1, words.length - 2) : 0;
@@ -544,8 +569,31 @@
         const hot = ls.map((l) => l.some((w) => bigI.has(w.i)));
         if (!hot.some(Boolean)) hot[hot.length - 1] = true;
         lines = ls.map((l, i) => ({ ws: l, f: SANS, size, color: hot[i] ? accent : '#ffffff' }));
+      } else if (lay === 'bloco') {
+        // D · bloco: a frase em linhas inteiras (antes / chave / depois), TODAS NA MESMA LARGURA, na mesma fonte (a
+        // pequena do corte, em maiúsculas); a linha da palavra forte na cor de destaque. Para 1 frase forte por corte.
+        const BF = { font: SANS.font, upper: true, italic: false };
+        let k = words.findIndex((w) => bigI.has(w.i));
+        if (k < 0) k = words.length - 1;
+        let k2 = k;
+        words.forEach((w, j) => {
+          if (j > k && bigI.has(w.i) && j - k < 3) k2 = j;
+        });
+        const parts = [
+          [words.slice(0, k), false],
+          [words.slice(k, k2 + 1), true],
+          [words.slice(k2 + 1), false],
+        ].filter(([a]) => a.length);
+        const target = vert ? 0.74 : ar > 1.1 ? 0.4 : 0.6;
+        lines = [];
+        for (const [arr, hot] of parts)
+          for (const l of wrap(arr, BF, vert ? 0.07 : 0.08, target)) {
+            const txt = l.map((w) => w.t).join(' ');
+            const size = Math.min(vert ? 0.14 : 0.18, (target * 0.1) / Math.max(0.001, wFrac(BF.font, txt, true, false, 0.1)));
+            lines.push({ ws: l, f: BF, size, color: hot ? accent : '#ffffff' });
+          }
       } else {
-        // bloco: palavras de 1 ou 2 letras vão junto com a seguinte; cada linha na mesma largura
+        // (antigo) uma palavra por linha
         const gs = [];
         for (const w of words) {
           const last = gs[gs.length - 1];
@@ -587,8 +635,8 @@
       const gap = lay === 'bloco' ? (vert ? 0.011 : 0.016) : vert ? 0.017 : 0.024;
       let total = ink.reduce((a, k) => a + k.up + k.down, 0) + gap * (ink.length - 1);
       // bloco muito alto: diminui tudo junto
-      if (lay === 'bloco' && total > (vert ? 0.42 : 0.6)) {
-        const k = (vert ? 0.42 : 0.6) / total;
+      if (lay === 'bloco' && total > (vert ? 0.34 : 0.55)) {
+        const k = (vert ? 0.34 : 0.55) / total;
         lines.forEach((l) => (l.size *= k));
         ink.forEach((n) => ((n.up *= k), (n.down *= k), (n.desc *= k)));
         total *= k;
