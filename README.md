@@ -283,6 +283,12 @@ faltar e baixa (ou envia) cada corte da aba, um por vez.
   todos; no painel da esquerda, "Artes fixas" tira de um corte). Lista em `data/fixed-arts.json` (`lib/fixed-arts.js`).
 - **Música do YouTube**: na gaveta Som, cole o link e o Studio baixa só o áudio (yt-dlp, até 15 min) para a biblioteca
   de músicas. "Começar a música em" é uma barra em min:seg, com "Ouvir daqui".
+- **Vídeos da equipe no corte** (gaveta **Vídeos**): envie vinhetas, encerramentos, testemunhos (MP4, MOV ou WebM, até
+  400 MB); ficam salvos em `data/videos/` (`lib/user-videos.js`). Em cada um: **+ Neste momento** (entra por cima, em tela
+  cheia, no tempo atual do corte; "Som do vídeo" liga o som dele e silencia a voz naquele trecho, e a legenda some ali) ou
+  **+ No fim** (encerramento, depois que o corte acaba, com o som dele; num formato diferente ganha barras pretas). Dá
+  para escolher de que ponto do vídeo começar e quanto tempo usar. A prévia mostra o vídeo por cima; o encerramento tem
+  "▶ Ver o encerramento".
 - **Versículos na legenda**: a direção de arte reconhece a citação ("Mateus capítulo 2, verso 3") e corrige a escrita
   — livro com maiúscula, vírgula, texto lido entre aspas — só mudando maiúscula, pontuação e aspas da mesma palavra,
   então cada palavra mantém o tempo exato da fala (texto corrigido com o mesmo número de palavras não perde a sincronia).

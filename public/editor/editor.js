@@ -52,6 +52,7 @@
       '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 15l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.5"/>',
     ],
     ['som', 'Som', true, '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>'],
+    ['videos', 'Vídeos', true, '<rect x="3" y="5" width="14" height="14" rx="2"/><path d="M17 10l4-2v8l-4-2"/>'],
     ['camadas', 'Camadas', true, '<path d="M12 4l9 5-9 5-9-5zM3 14l9 5 9-5"/>'],
   ];
   const SAMPLE = ['Você', 'não', 'precisa', 'de', 'mais', 'tempo,'].map((t, i) => ({
@@ -219,6 +220,7 @@
       sfx: [], // efeitos sonoros (gaveta Som)
       music: null, // música de fundo (gaveta Som)
       cutArts: [], // artes salvas usadas só neste corte
+      inserts: [], // vídeos da equipe no corte (gaveta Vídeos)
       sel: null,
       panel: null,
       tab: 'estilos',
@@ -242,6 +244,7 @@
     };
     // Edição salva antes neste corte: o editor reabre do jeito que ficou.
     const SAVED = [
+      'inserts',
       'cutArts',
       'fixArts',
       'designV',
@@ -373,6 +376,7 @@
         zoom: st.zoom,
         fixArts: st.fixArts,
         cutArts: st.cutArts,
+        inserts: st.inserts,
         prevDesign: st.prevDesign, // o desenho de antes da última direção de arte (para voltar)
       });
     const restore = (j) => {
@@ -501,6 +505,7 @@
     if (Parts.impacto) Parts.impacto(shared);
     if (Parts.apoio) Parts.apoio(shared);
     if (Parts.som) Parts.som(shared);
+    if (Parts.videos) Parts.videos(shared);
     // ffmpeg sem libass: a legenda e os textos não saem no arquivo. Avisa no topo do editor, com o conserto.
     if (ctx.libass === false)
       root
@@ -808,6 +813,7 @@
       }
     for (const [a, b] of grp.values()) out.push([Math.max(0, a - 0.05), b]);
     for (const f of e.fx || []) if (f.type === 'card' && !f.ai) out.push([f.start, f.end]);
+    for (const x of e.inserts || []) if (!x.end && x.audio) out.push([x.at, x.at + x.dur]);
     return out;
   }
   // Opções de exportação a partir de uma edição (a do editor aberto ou a que ficou salva no corte).
@@ -819,6 +825,7 @@
       zoom: e.zoom || 1,
       fixArts: e.fixArts !== false, // artes fixas (logo da igreja) neste corte
       cutArts: Array.isArray(e.cutArts) ? e.cutArts : [], // artes salvas escolhidas só para este corte
+      inserts: (e.inserts || []).map(({ vid, end, at, from, dur, audio }) => ({ vid, end, at, from, dur, audio })),
       layout: ['painel', 'full'].includes(e.layout) ? e.layout : 'auto',
       bw: !!e.bw,
       hq: !!e.hq,
