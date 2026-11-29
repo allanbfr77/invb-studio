@@ -435,8 +435,8 @@
           <div class="dlx-tools" id="dx-tools"></div>
           <div class="dlx-stage" id="dx-stage"><video id="dx-v" playsinline preload="metadata"></video><div class="dlx-cap" id="dx-cap"></div><div class="dlx-ovs" id="dx-ovs"></div><div class="dlx-guides" id="dx-guides"></div><button class="dlx-play" id="dx-play" aria-label="Reproduzir"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M7 4l13 8-13 8z"/></svg></button></div>
           <div class="dlx-prog"><span id="dx-t0">0:00</span><input type="range" id="dx-seek" min="0" max="1" step="0.05" value="0" aria-label="Posição"><span id="dx-t1"></span></div>
-          <div class="dlx-trim" id="dx-trim" aria-label="Começo e fim do corte"><canvas id="dx-wave"></canvas><div class="dlx-trsel" id="dx-trsel"><i class="h l" data-h="s" role="slider" tabindex="0" aria-label="Começo do corte"></i><i class="h r" data-h="e" role="slider" tabindex="0" aria-label="Fim do corte"></i></div><div class="dlx-trph" id="dx-trph"></div></div>
-          <div class="dlx-triml"><span id="dx-trl"></span><span class="mid">Arraste as pontas para ajustar o começo e o fim. As setas do teclado movem 0,1 s.</span><span id="dx-trr"></span></div>
+          <div class="dlx-trim" id="dx-trim" aria-label="Começo e fim do corte"><canvas id="dx-wave"></canvas><div class="dlx-trsel" id="dx-trsel"><i class="h l" data-h="s" role="slider" tabindex="0" aria-label="Começo do corte"></i><i class="h r" data-h="e" role="slider" tabindex="0" aria-label="Fim do corte"></i></div><div class="dlx-trcuts" id="dx-trcuts"></div><div class="dlx-trrng" id="dx-trrng" hidden><span class="dlx-trrng-b"><button id="dx-trcut">✂ Remover trecho</button><button id="dx-trx" aria-label="Desmarcar" title="Desmarcar">×</button></span></div><div class="dlx-trph" id="dx-trph"></div></div>
+          <div class="dlx-triml"><span id="dx-trl"></span><span class="mid">Arraste as pontas para o começo e o fim. Arraste dentro da barra para marcar um trecho e remover.</span><span id="dx-trr"></span></div>
           <p class="dlx-note" id="dx-note"></p></main>
         <section class="dlx-drawer" id="dx-drawer" hidden></section>
         <nav class="dlx-rail" aria-label="Ferramentas">${RAIL.map((r) => `<button data-p="${r[0]}">${ICON(r[3])}<span>${r[1]}</span></button>`).join('')}</nav></div>`;
@@ -702,8 +702,42 @@
       $$('.menu').forEach((m) => m.remove());
     };
     const tryClose = () => {
-      if (dirty() && !window.confirm('Há mudanças que não foram salvas neste corte. Fechar mesmo assim?')) return;
-      close();
+      if (!dirty()) return close();
+      if (document.querySelector('.dlx-ask')) return;
+      const m = document.createElement('div');
+      m.className = 'modal-bg dlx-ask';
+      m.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="dx-ask-t"><h3 id="dx-ask-t">Salvar antes de fechar?</h3><p>Há mudanças neste corte que ainda não foram salvas.</p><div class="ft"><button class="ap-btn" data-k="no">Fechar sem salvar</button><button class="ap-btn" data-k="cancel">Voltar</button><button class="ap-btn pri" data-k="save">Salvar e fechar</button></div></div>`;
+      document.body.appendChild(m);
+      const done = () => {
+        m.remove();
+        document.removeEventListener('keydown', esc, true);
+      };
+      const esc = (e) => {
+        if (e.key === 'Escape') {
+          e.stopPropagation();
+          done();
+        }
+      };
+      document.addEventListener('keydown', esc, true);
+      m.addEventListener('click', async (e) => {
+        const b = e.target.closest('[data-k]');
+        if (e.target === m) return done();
+        if (!b) return;
+        const k = b.dataset.k;
+        if (k === 'cancel') return done();
+        if (k === 'save') {
+          b.disabled = true;
+          b.textContent = 'Salvando…';
+          await saveEdit(true);
+          if (dirty()) {
+            done();
+            return toast('Não consegui salvar. Tente de novo pelo botão de salvar.');
+          }
+        }
+        done();
+        close();
+      });
+      m.querySelector('[data-k="save"]').focus();
     };
     const onKey = (e) => {
       if (e.target.closest && e.target.closest('input,textarea,select')) return;

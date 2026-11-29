@@ -376,8 +376,29 @@
         g.fillStyle = x + bw / 2 >= x0 && x + bw / 2 <= x1 ? inC : outC;
         g.fillRect(x, (H - h) / 2, Math.max(1, bw - 1), h);
       }
+      drawCuts();
       trimHead();
     }
+    // trechos removidos (riscados na barra; clique devolve) e o trecho marcado arrastando, com o botão de remover
+    function drawCuts() {
+      const el = $('#dx-trcuts', root);
+      if (el)
+        el.innerHTML = st.removed
+          .filter((r) => r[2])
+          .map(
+            (r) =>
+              `<i data-rc="${r[0]}" style="left:${trimX(r[0])}%;width:${Math.max(0.4, trimX(r[1]) - trimX(r[0]))}%" title="Trecho removido — clique para devolver"></i>`,
+          )
+          .join('');
+      const rg = $('#dx-trrng', root);
+      if (!rg) return;
+      rg.hidden = !trim.rng;
+      if (trim.rng) {
+        rg.style.left = trimX(trim.rng[0]) + '%';
+        rg.style.width = Math.max(0.4, trimX(trim.rng[1]) - trimX(trim.rng[0])) + '%';
+      }
+    }
+    shared.drawTrim = () => drawTrim();
     // horas:minutos:segundos com décimo, no tempo da pregação inteira (é o que a equipe anota na minutagem)
     const tmAbs = (s) => {
       s = Math.max(0, Math.round(s * 10) / 10);
@@ -458,11 +479,57 @@
           trim.kt = setTimeout(() => trimDone(h), 600);
         });
       });
+      // clique: vai para o ponto; arrastar dentro do corte: marca um trecho (aparece o botão "Remover trecho" e os
+      // campos Início/Fim da seção "Remover trecho" se preenchem); clique num trecho riscado: devolve ao corte
       box.addEventListener('pointerdown', (e) => {
-        if (e.target.closest('.h')) return;
-        const t = at(e);
-        if (t >= st.start && t <= st.end) v.currentTime = t;
+        if (e.target.closest('.h') || e.target.closest('.dlx-trrng-b')) return;
+        const rc = e.target.closest('[data-rc]');
+        if (rc) {
+          if (shared.restoreCut) shared.restoreCut(+rc.dataset.rc);
+          return;
+        }
+        trim.sel = { x: e.clientX, t0: at(e), on: false };
+        box.setPointerCapture(e.pointerId);
       });
+      box.addEventListener('pointermove', (e) => {
+        const s = trim.sel;
+        if (!s) return;
+        if (!s.on && Math.abs(e.clientX - s.x) > 6) {
+          s.on = true;
+          v.pause();
+        }
+        if (!s.on) return;
+        const t = at(e);
+        trim.rng = [clamp(Math.min(s.t0, t), st.start, st.end), clamp(Math.max(s.t0, t), st.start, st.end)];
+        drawCuts();
+        v.currentTime = t;
+      });
+      box.addEventListener('pointerup', (e) => {
+        const s = trim.sel;
+        trim.sel = null;
+        if (!s) return;
+        if (!s.on) {
+          const t = at(e);
+          if (t >= st.start && t <= st.end) v.currentTime = t;
+          trim.rng = null;
+        } else if (trim.rng && trim.rng[1] - trim.rng[0] < 0.3) trim.rng = null;
+        else if (trim.rng) {
+          v.currentTime = trim.rng[0];
+          if (shared.fillCut) shared.fillCut(trim.rng);
+        }
+        drawCuts();
+      });
+      box.addEventListener('pointercancel', () => (trim.sel = null));
+      $('#dx-trcut', root).onclick = () => {
+        const r = trim.rng;
+        trim.rng = null;
+        drawCuts();
+        if (r && shared.addCut) shared.addCut(r[0], r[1], 'Arraste um trecho maior na barra.');
+      };
+      $('#dx-trx', root).onclick = () => {
+        trim.rng = null;
+        drawCuts();
+      };
       window.addEventListener('resize', drawTrim);
     }
     const tickUI = () => {

@@ -148,7 +148,7 @@
           'Remover trecho',
           nCuts ? nCuts + (nCuts === 1 ? ' removido' : ' removidos') : 'Nenhum',
           `
-          <p class="dlx-hint">Pare o vídeo no começo do trecho e marque. Depois pare no fim e marque de novo.</p>
+          <p class="dlx-hint">Arraste na barra amarela embaixo do vídeo para marcar o trecho, ou pare o vídeo no começo e marque, depois no fim e marque de novo.</p>
           <div class="dlx-spb" style="margin-bottom:12px"><button id="dx-ca" aria-pressed="${st.cutA !== null}">${st.cutA === null ? 'Marcar início' : 'Início: ' + tmx(st.cutA - st.start)}</button><button id="dx-cb" ${st.cutA === null ? 'disabled' : ''}>Marcar fim</button></div>
           <p class="dlx-hint">Ou digite o momento exato, contado do começo do corte (ex.: <code>0:12,5</code>).</p>
           <div class="dlx-cutx"><label>Início<input id="dx-cxa" inputmode="decimal" autocomplete="off" placeholder="0:00,0" value="${st.cutA === null ? '' : tmx(st.cutA - st.start)}"></label><label>Fim<input id="dx-cxb" inputmode="decimal" autocomplete="off" placeholder="0:00,0"></label><button id="dx-cxg">Remover</button></div>
@@ -293,9 +293,31 @@
         paintCap();
         drawLeft();
         tickUI();
+        if (shared.drawTrim) shared.drawTrim();
         toast('Trecho removido do corte.');
       };
       if (cb) cb.onclick = () => addCut(st.cutA, v.currentTime, 'Avance o vídeo até o fim do trecho e marque de novo.');
+      // a barra embaixo do vídeo usa os mesmos caminhos: remover o trecho marcado, devolver um riscado, preencher
+      // os campos daqui com o trecho marcado lá
+      shared.addCut = addCut;
+      shared.restoreCut = (a0) => {
+        const i = st.removed.findIndex((r) => r[2] && r[0] === a0);
+        if (i < 0) return;
+        st.removed.splice(i, 1);
+        shared.wordsDirty = true;
+        commit();
+        paintCap();
+        drawLeft();
+        tickUI();
+        if (shared.drawTrim) shared.drawTrim();
+        toast('Trecho devolvido ao corte.');
+      };
+      shared.fillCut = ([a, b]) => {
+        const ia = $('#dx-cxa', L),
+          ib = $('#dx-cxb', L);
+        if (ia) ia.value = tmx(a - st.start);
+        if (ib) ib.value = tmx(b - st.start);
+      };
       const xa = $('#dx-cxa', L),
         xb = $('#dx-cxb', L),
         xg = $('#dx-cxg', L);
@@ -336,6 +358,7 @@
               paintCap();
               drawLeft();
               tickUI();
+              if (shared.drawTrim) shared.drawTrim();
             }
           }),
       );
