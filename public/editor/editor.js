@@ -218,6 +218,7 @@
       broll: [], // imagens de apoio do Pexels (gaveta Apoio)
       sfx: [], // efeitos sonoros (gaveta Som)
       music: null, // música de fundo (gaveta Som)
+      cutArts: [], // artes salvas usadas só neste corte
       sel: null,
       panel: null,
       tab: 'estilos',
@@ -241,6 +242,7 @@
     };
     // Edição salva antes neste corte: o editor reabre do jeito que ficou.
     const SAVED = [
+      'cutArts',
       'fixArts',
       'designV',
       'prevDesign',
@@ -370,6 +372,7 @@
         layout: st.layout,
         zoom: st.zoom,
         fixArts: st.fixArts,
+        cutArts: st.cutArts,
         prevDesign: st.prevDesign, // o desenho de antes da última direção de arte (para voltar)
       });
     const restore = (j) => {
@@ -815,6 +818,7 @@
       crop: e.crop || { x: 0.5, y: 0.5 },
       zoom: e.zoom || 1,
       fixArts: e.fixArts !== false, // artes fixas (logo da igreja) neste corte
+      cutArts: Array.isArray(e.cutArts) ? e.cutArts : [], // artes salvas escolhidas só para este corte
       layout: ['painel', 'full'].includes(e.layout) ? e.layout : 'auto',
       bw: !!e.bw,
       hq: !!e.hq,

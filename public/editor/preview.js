@@ -739,7 +739,8 @@
     shared.drawFixArts = () => {
       const el = $('#dx-fixlayer', root);
       if (!el) return;
-      const on = st.fixArts !== false ? shared.fixArtsList.filter((a) => a.on) : [];
+      const ids = st.cutArts || [];
+      const on = shared.fixArtsList.filter((a) => (st.fixArts !== false && a.on) || ids.includes(a.id));
       el.innerHTML = on.map((a) => `<img src="${esc(a.url)}" alt="">`).join('');
     };
     shared.loadFixArts = () =>

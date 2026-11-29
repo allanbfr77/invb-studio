@@ -255,12 +255,12 @@ b { font-family: 'Montserrat ExtraBold'; font-size: 34px; color: #c48a12; letter
       ];
       const fx = shared.fixArtsList || [];
       return `<h3>Arte</h3>
-        <h4 style="margin-top:0">Artes fixas — em todo corte</h4>
-        <p class="dlx-sub" style="margin-top:0">A logo da igreja e as artes que você importar entram em <b>todos os cortes exportados</b>, por cima do vídeo. Use PNG com fundo transparente, no tamanho do vídeo (1080×1920 no vertical). Num corte específico, dá para tirar no painel da esquerda (“Artes fixas”).</p>
+        <h4 style="margin-top:0">Artes salvas</h4>
+        <p class="dlx-sub" style="margin-top:0">A logo da igreja e as artes que você importar ficam <b>salvas aqui</b>. Marque <b>Neste corte</b> para usar só no corte aberto, ou <b>Em todo corte</b> para entrar sozinha em todos. Use PNG com fundo transparente, no tamanho do vídeo (1080×1920 no vertical).</p>
         <div class="fx-arts">${fx
           .map(
             (x) =>
-              `<div class="fx-art"><div class="th"><img src="${esc(x.url)}" alt=""></div><div class="nm"><b>${esc(x.name)}</b><small>${x.builtin ? 'Vem com o app' : 'Importada'} · ${x.on ? 'em todo corte' : 'desligada'}</small></div>${shared.sw('fx-on-' + esc(x.id), !!x.on)}${x.builtin ? '' : `<button class="del" data-fx-rm="${esc(x.id)}" aria-label="Excluir a arte ${esc(x.name)}" title="Excluir">✕</button>`}</div>`,
+              `<div class="fx-art"><div class="th"><img src="${esc(x.url)}" alt=""></div><div class="nm"><b>${esc(x.name)}</b><small>${x.builtin ? 'Vem com o app' : 'Importada'}</small><div class="fx-sw"><label>Neste corte ${shared.sw('fx-cut-' + esc(x.id), (st.cutArts || []).includes(x.id) || (x.on && st.fixArts !== false))}</label><label>Em todo corte ${shared.sw('fx-on-' + esc(x.id), !!x.on)}</label></div></div>${x.builtin ? '' : `<button class="del" data-fx-rm="${esc(x.id)}" aria-label="Excluir a arte ${esc(x.name)}" title="Excluir">✕</button>`}</div>`,
           )
           .join('')}</div>
         <div class="fx-drop" id="fx-drop" role="button" tabindex="0">⬆ <b>Importar arte</b> — clique, arraste a imagem aqui ou cole (Ctrl/Cmd+V)<input type="file" id="fx-file" accept="image/png,image/jpeg,image/webp" hidden></div>
@@ -381,6 +381,22 @@ b { font-family: 'Montserrat ExtraBold'; font-size: 34px; color: #c48a12; letter
       // artes fixas: ligar/desligar, tirar da lista, importar (arquivo, arrastar, colar)
       const refreshFix = () => shared.loadFixArts().then(() => st.panel === 'arte' && shared.drawDrawer());
       for (const x of shared.fixArtsList || []) {
+        // só neste corte: liga/desliga a arte no corte aberto (se ela está "em todo corte", desligar aqui tira as fixas deste corte)
+        const cs = $('#fx-cut-' + x.id, dr);
+        if (cs)
+          cs.onclick = () => {
+            const ids = new Set(st.cutArts || []);
+            const now = ids.has(x.id) || (x.on && st.fixArts !== false);
+            if (now) {
+              ids.delete(x.id);
+              if (x.on) st.fixArts = false;
+            } else ids.add(x.id);
+            st.cutArts = [...ids];
+            commit();
+            shared.drawFixArts();
+            shared.drawDrawer();
+            if (shared.drawLeft) shared.drawLeft();
+          };
         const sw = $('#fx-on-' + x.id, dr);
         if (sw)
           sw.onclick = async () => {

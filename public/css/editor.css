@@ -458,3 +458,5 @@
 .fx-art .del:hover{background:var(--hover);color:var(--fg)}
 .fx-drop{border:1.5px dashed var(--border-strong);border-radius:10px;padding:12px;text-align:center;font-size:13px;color:var(--muted);cursor:pointer}
 .fx-drop.over{border-color:var(--primary);color:var(--fg)}
+.fx-sw{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px}
+.fx-sw label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}

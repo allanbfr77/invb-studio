@@ -174,12 +174,62 @@
       ui.aiBusy = false;
       drawDrawer();
     }
+    const mmss = (s) => {
+      s = Math.max(0, Math.round(s));
+      return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+    };
+    // duração: a guardada com a música ou a do arquivo carregado na prévia
+    const musDur = (m) => m.dur || (music.src.endsWith(musUrl(m.mediaId)) && isFinite(music.duration) ? music.duration : 0) || ui.mdur || 0;
+    let fromAudio = null,
+      fromTimer = 0;
+    const hearFrom = (restart) => {
+      clearTimeout(fromTimer);
+      if (fromAudio) fromAudio.pause();
+      if (ui.playing === 'from' && !restart) {
+        ui.playing = null;
+        return drawDrawer();
+      }
+      const m = st.music;
+      if (!m) return;
+      fromAudio = fromAudio || new Audio();
+      fromAudio.src = musUrl(m.mediaId);
+      fromAudio.volume = 0.8;
+      fromAudio.onloadedmetadata = () => {
+        if (!m.dur && isFinite(fromAudio.duration)) {
+          ui.mdur = fromAudio.duration;
+        }
+        fromAudio.currentTime = m.from || 0;
+        fromAudio.play().catch(() => {});
+      };
+      ui.playing = 'from';
+      fromTimer = setTimeout(() => {
+        if (fromAudio) fromAudio.pause();
+        ui.playing = null;
+        drawDrawer();
+      }, 12000);
+      drawDrawer();
+    };
+    // sem a duração guardada (música enviada antes), descobre pelo arquivo para a barra ir até o fim
+    const learnDur = (m) => {
+      if (!m || m.dur || ui.mdurFor === m.mediaId) return;
+      ui.mdurFor = m.mediaId;
+      const a = new Audio();
+      a.preload = 'metadata';
+      a.onloadedmetadata = () => {
+        if (isFinite(a.duration) && st.music && st.music.mediaId === m.mediaId) {
+          st.music.dur = Math.round(a.duration);
+          drawDrawer();
+        }
+      };
+      a.src = musUrl(m.mediaId);
+    };
     const setMusic = (it) => {
       st.music = {
         mediaId: it.id,
         vol: st.music ? st.music.vol : 0.12, // ~−18 dB: o estudo pede a música 18–24 dB abaixo da voz
         duck: st.music ? st.music.duck : true,
         from: 0,
+        dur: it.dur || 0,
         name: it.name,
         by: it.by,
         license: it.license,
@@ -256,7 +306,9 @@
             ? `<div class="som-cur"><b>${esc(m.name || 'Música')}</b><small>${esc([m.by, m.license].filter(Boolean).join(' · '))}</small>
               <label>Volume <b>${Math.round(m.vol * 100)}%</b></label><input type="range" id="som-vol" min="0" max="100" value="${Math.round(m.vol * 100)}">
               <div class="dlx-row"><div><b>Abaixar quando ele fala</b><small>A música some por baixo da voz e volta nas pausas</small></div>${shared.sw('som-duck', m.duck)}</div>
-              <label>Começar a música em (s)</label><input type="number" id="som-from" min="0" step="1" value="${Math.round(m.from || 0)}">
+              <label>Começar a música em <b id="som-from-t">${mmss(m.from || 0)}</b>${musDur(m) ? ` <small>de ${mmss(musDur(m))}</small>` : ''}</label>
+              <input type="range" id="som-from" min="0" max="${Math.max(1, Math.floor(musDur(m) - 5))}" step="1" value="${Math.round(m.from || 0)}" aria-label="Trecho da música (começo)">
+              <button class="ap-btn" id="som-hear-from">${ui.playing === 'from' ? '❚❚ Parar' : '▶ Ouvir daqui'}</button>
               ${credit ? `<p class="som-credit">Ponha na descrição do vídeo: <span id="som-cred">${esc(credit)}</span> <button class="ap-btn" id="som-copy">Copiar</button></p>` : ''}
               <button class="ap-btn" id="som-rm" style="margin-top:8px">Tirar a música</button></div>`
             : '<p class="dlx-sub" style="margin-top:0">Nenhuma música no corte.</p>'
@@ -281,6 +333,8 @@
               }`
             : '<p class="dlx-sub">Para buscar músicas grátis, ponha a chave do Freesound (FREESOUND_API_KEY) no <code>install/equipe.env</code>.</p>'
         }
+        <div class="apo-q" style="margin-top:10px"><input id="som-yt" type="url" inputmode="url" placeholder="Colar link do YouTube (youtube.com/watch?v=…)" value="${esc(ui.yt || '')}"><button class="ap-btn" id="som-ytgo" ${ui.ytBusy ? 'disabled' : ''}>${ui.ytBusy ? 'Baixando…' : 'Usar'}</button></div>
+        <p class="dlx-hint" style="margin-top:4px">O Studio baixa só o áudio (vídeos de até 15 min). Use músicas que a igreja tem direito de usar.</p>
         <label class="ap-btn som-up">Enviar música do computador<input type="file" id="som-file" accept="audio/*" hidden></label>
         ${
           ui.used && ui.used.length
@@ -295,6 +349,7 @@
         <p class="apo-cred">Músicas do <a href="https://freesound.org" target="_blank" rel="noopener">Freesound</a> com licença livre (CC0 ou CC BY: nesta, cite o autor).</p>`;
     }
     function bind(dr) {
+      learnDur(st.music);
       if (ui.used === null) {
         ui.used = [];
         api('/music')
@@ -416,9 +471,39 @@
         st.music.duck = !st.music.duck;
         refresh();
       });
+      one('som-from', 'input', (e) => {
+        const t = $('#som-from-t', dr);
+        if (t) t.textContent = mmss(+e.target.value || 0);
+      });
       one('som-from', 'change', (e) => {
         st.music.from = Math.max(0, Math.round(+e.target.value || 0));
+        if (ui.playing === 'from') hearFrom(true);
         refresh();
+      });
+      one('som-hear-from', 'click', () => hearFrom());
+      // link do YouTube: o servidor baixa o áudio e a música já entra no corte
+      const ytGo = async () => {
+        const inp = $('#som-yt', dr);
+        const url = (inp && inp.value.trim()) || '';
+        ui.yt = url;
+        if (!url) return toast('Cole o link do vídeo do YouTube.');
+        ui.ytBusy = true;
+        drawDrawer();
+        try {
+          const it = await api('/music/youtube', { json: { url } });
+          ui.yt = '';
+          setMusic(it);
+          toast(`Música do YouTube: “${it.name}”. Escolha o trecho em “Começar a música em”.`);
+        } catch (err) {
+          toast(err.message);
+        }
+        ui.ytBusy = false;
+        drawDrawer();
+      };
+      one('som-ytgo', 'click', ytGo);
+      one('som-yt', 'keydown', (e) => {
+        e.stopPropagation();
+        if (e.key === 'Enter') ytGo();
       });
       one('som-rm', 'click', () => {
         st.music = null;
