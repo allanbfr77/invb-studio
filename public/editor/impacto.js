@@ -760,10 +760,26 @@
     }
 
     /* ----- Claude: sugere a edição inteira lendo a fala ----- */
+    // o que a direção de arte muda (para guardar e poder voltar)
+    const DESIGN_KEYS = ['cap', 'overlays', 'fx', 'look', 'layout', 'designV', 'crop', 'zoom', 'broll', 'sfx', 'music'];
+    const designSnap = () => JSON.parse(JSON.stringify(Object.fromEntries(DESIGN_KEYS.map((k) => [k, st[k] ?? null]))));
+    const backToPrev = () => {
+      if (!st.prevDesign) return;
+      const now = designSnap();
+      for (const k of DESIGN_KEYS) if (st.prevDesign[k] !== null && st.prevDesign[k] !== undefined) st[k] = st.prevDesign[k];
+      st.prevDesign = now; // dá para ir e voltar entre os dois
+      shared.wordsDirty = true;
+      if (shared.drawLeft) shared.drawLeft();
+      if (shared.layoutStage) shared.layoutStage();
+      refresh();
+      toast('Voltou ao desenho anterior. Clique de novo para ver o novo.');
+    };
     async function suggest() {
       if (ui.busy) return;
       const ws = shared.relWords ? shared.relWords() : [];
       if (ws.length < 4) return toast('Este corte não tem fala suficiente na transcrição para a IA sugerir.');
+      // guarda o desenho de agora (fica salvo no corte): o botão "Voltar ao desenho anterior" traz de volta
+      const before = designSnap();
       ui.busy = true;
       drawDrawer();
       try {
@@ -836,6 +852,7 @@
         if (shared.drawLeft) shared.drawLeft();
         if (shared.layoutStage) shared.layoutStage();
         st.layout = r.layout === 'painel' ? 'painel' : 'auto'; // faixa preta embaixo (ou o estilo da legenda decide)
+        st.prevDesign = before; // o desenho de antes fica guardado (botão "Voltar ao desenho anterior")
         st.designV = 5; // versão do desenho (o editor avisa quando um corte tem textos de uma direção de arte antiga)
         // título-gancho no topo
         const hookAlways = !!(r.hook && r.hook.show === 'always');
@@ -952,7 +969,7 @@
         ${
           ai
             ? `<div class="imp-all">${yn('withImages', 'Imagens de apoio', ui.withImages, ctx.broll)}${yn('withSound', 'Efeitos sonoros', ui.withSound)}${yn('withMusic', 'Música de fundo', ui.withMusic, ctx.musicSearch)}${yn('free', 'Liberdade total (ignora estilos e pré-ajustes)', ui.free)}
-              <button class="ap-btn pri imp-ai" id="imp-ai" ${ui.busy ? 'disabled' : ''}>${ui.busy ? esc(ui.stage || 'O Claude está montando…') : '✨ Direção de arte com o Claude'}</button></div>
+              <button class="ap-btn pri imp-ai" id="imp-ai" ${ui.busy ? 'disabled' : ''}>${ui.busy ? esc(ui.stage || 'O Claude está montando…') : '✨ Direção de arte com o Claude'}</button>${st.prevDesign && !ui.busy ? '<button class="ap-btn" id="imp-prev" style="width:100%;justify-content:center;margin-top:6px">↩ Voltar ao desenho anterior</button>' : ''}</div>
               <p class="dlx-sub">O Claude olha o vídeo, cria um conceito e desenha o corte inteiro: a legenda de todas as falas, as frases de impacto com fontes e cores próprias, cartelas, efeitos, cor${ctx.broll ? ', imagens' : ''}, sons${ctx.musicSearch ? ' e música' : ''}. Depois é só ajustar.</p>${ui.note ? `<p class="imp-note">${esc(ui.note)}</p>` : ''}`
             : ''
         }
@@ -1046,6 +1063,8 @@
       on('[data-pr]', (b) => ((ui.preset = b.dataset.pr), drawDrawer()));
       on('[data-side]', (b) => ((ui.side = b.dataset.side), drawDrawer()));
       on('[data-lay]', (b) => ((ui.layout = b.dataset.lay), drawDrawer()));
+      const pv = $('#imp-prev', dr);
+      if (pv) pv.onclick = backToPrev;
       on('[data-an]', (b) => ((ui.anim = b.dataset.an), drawDrawer()));
       on('[data-cc]', (b) => ((ui.cardColor = b.dataset.cc), drawDrawer()));
       const cs = $('#imp-card', dr);

@@ -242,6 +242,7 @@
     // Edição salva antes neste corte: o editor reabre do jeito que ficou.
     const SAVED = [
       'designV',
+      'prevDesign',
       'layout',
       'format',
       'crop',
@@ -362,6 +363,12 @@
         sfx: st.sfx,
         music: st.music,
         title: st.title,
+        // estes três não entravam no que é salvo: a faixa preta, o aproximar e a versão do desenho se perdiam ao
+        // salvar (e a exportação, que usa a edição salva, saía sem eles)
+        designV: st.designV,
+        layout: st.layout,
+        zoom: st.zoom,
+        prevDesign: st.prevDesign, // o desenho de antes da última direção de arte (para voltar)
       });
     const restore = (j) => {
       Object.assign(st, JSON.parse(j));
@@ -504,8 +511,14 @@
         .querySelector('.dlx-top')
         .insertAdjacentHTML(
           'afterend',
-          `<div class="dlx-warn dlx-warn-old" role="alert"><b>Este corte foi desenhado por uma versão antiga da direção de arte.</b> Os textos de destaque guardados nele ainda seguem as regras antigas (podem cair em cima do rosto). <button class="ap-btn pri" id="dx-redo">✨ Refazer a direção de arte</button></div>`,
+          `<div class="dlx-warn dlx-warn-old" role="alert"><b>Este corte foi desenhado por uma versão antiga da direção de arte.</b> Os textos de destaque guardados nele ainda seguem as regras antigas (podem cair em cima do rosto). <span class="dlx-warn-act"><button class="ap-btn pri" id="dx-redo">✨ Refazer a direção de arte</button><button class="dlx-warn-x" id="dx-warn-x" aria-label="Fechar aviso" title="Fechar">×</button></span></div>`,
         );
+      const wx = root.querySelector('#dx-warn-x');
+      if (wx)
+        wx.onclick = () => {
+          const w = root.querySelector('.dlx-warn-old');
+          if (w) w.hidden = true;
+        };
       const redo = root.querySelector('#dx-redo');
       if (redo)
         redo.onclick = () => {
