@@ -457,3 +457,47 @@ test('direção de arte com liberdade total: legenda desenhada do zero, com segu
   assert.equal(r.caption.kc, '#e8c07d'); // cor livre
   assert.equal(r.impact.accent, '#e8c07d');
 });
+
+test('direção de arte: disposição de cada frase (editorial, bloco, faixa) e no máximo 1 blackout, curto e fora do começo', async () => {
+  const { designEdit } = require('../lib/claude');
+  const words = [];
+  const times = [];
+  for (let i = 0; i < 80; i++) {
+    words.push('palavra');
+    times.push([i * 0.5, i * 0.5 + 0.4]);
+  }
+  let schema = null;
+  const ph = (from, to, stack) => ({ from, to, big: [to], card: false, card_color: 'preto', stack });
+  const r = await designEdit({
+    ask: async (q) => {
+      schema = q.schema;
+      return {
+        scene: 'x',
+        subject_side: 'center',
+        concept: 'cinema',
+        caption: { style: 'Palavra por palavra/Dourado', accent: '#ffd23f', accent2: '', position: 'bottom', size: 18, keywords: [] },
+        impact: {},
+        phrases: [
+          ph(0, 3, 'blackout'), // nos 3 primeiros segundos: vira editorial
+          ph(14, 16, 'blackout'), // o primeiro blackout válido
+          ph(26, 29, 'bloco'),
+          ph(40, 45, 'bloco'), // 6 palavras: bloco só até 4 → editorial
+          ph(56, 58, 'blackout'), // segundo blackout: vira editorial
+          ph(70, 74, 'faixa'),
+        ],
+        fx: [],
+        look: 'cinematico',
+        note: '',
+      };
+    },
+    name: 't',
+    words,
+    times,
+    format: '9:16',
+  });
+  assert.deepEqual(schema.properties.phrases.items.properties.stack.enum, ['editorial', 'bloco', 'faixa', 'blackout']);
+  assert.deepEqual(
+    r.phrases.map((p) => p.stack),
+    ['editorial', 'blackout', 'bloco', 'editorial', 'editorial'],
+  ); // a 6ª frase passa do limite de 5 frases
+});

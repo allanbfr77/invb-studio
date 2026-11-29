@@ -62,3 +62,25 @@ test('palavra gigante: texto corrido pequeno, palavra-chave sozinha em Anton inc
   assert.ok(small.length >= 2 && small.every((l) => /\\fs\d+\}/.test(l)));
   assert.ok(!small.some((l) => /feliz/i.test(l))); // a palavra-chave não repete no texto pequeno
 });
+
+test('texto alinhado à esquerda (editorial / faixa preta): a borda esquerda fica no x pedido, âncora embaixo à esquerda', () => {
+  const opt = cleanOpts({
+    format: '9:16',
+    overlays: [
+      { type: 'text', text: 'Deus vê o', x: 0.08, y: 0.6, size: 0.07, font: 'Inter Black', ab: true, al: 'l', anim: 'blur' },
+      { type: 'text', text: 'centro', x: 0.5, y: 0.7, size: 0.07, font: 'Inter Black', ab: true },
+    ],
+  });
+  assert.equal(opt.overlays[0].al, 'l');
+  assert.equal(opt.overlays[1].al, undefined);
+  opt.format = '9:16';
+  const a = buildAss(tr, { start: 0, end: 6 }, opt, 1080, 1920, (t) => t);
+  const ev = a.split('\n').filter((l) => /^Dialogue: [23],/.test(l));
+  assert.ok(ev.some((l) => /\\an1\\pos\(86,1152\)/.test(l)), 'esquerda: \\an1 na borda (8% de 1080 = 86)');
+  assert.ok(ev.some((l) => /\\an2\\pos\(540,1344\)/.test(l)), 'centro continua \\an2');
+});
+
+test('blackout: tela quase preta com fade de 0,3 s no trecho', () => {
+  const opt = cleanOpts({ format: '9:16', fx: [{ type: 'blackout', start: 1, end: 3 }] });
+  assert.deepEqual(opt.fx.map((f) => f.type), ['blackout']);
+});

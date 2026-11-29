@@ -136,14 +136,23 @@
     pixel: { label: 'Mosaico', dur: 0.4, tip: 'Quadradinhos numa virada rápida' },
     punch: { label: 'Câmera perto', dur: 3.0, tip: 'Corte seco para mais perto, como uma segunda câmera (punch-in)' },
     panel: { label: 'Faixa preta', dur: 4.0, tip: 'Faixa preta embaixo: o pregador em cima, o texto no preto' },
+    blackout: { label: 'Blackout', dur: 2.0, tip: 'A tela escurece toda e só a frase-chave fica (use pouco: 1 por corte)' },
   };
   // grupos para a gaveta, como num programa de edição
   const FX_GROUPS = [
     ['Câmera', ['punch', 'zoom', 'push', 'pull', 'pulse', 'shake', 'handheld']],
-    ['Cor e luz', ['panel', 'bw', 'redpop', 'dim', 'glow', 'warm', 'flash', 'reveal']],
+    ['Cor e luz', ['panel', 'blackout', 'bw', 'redpop', 'dim', 'glow', 'warm', 'flash', 'reveal']],
     ['Estilo', ['oldfilm', 'vhs', 'glitch', 'blur', 'echo', 'pixel']],
   ];
   const CARD_COLORS = ['#000000', '#ffffff', '#c0262d', '#f0b93a'];
+  // como a frase de impacto fica na tela (os exemplos aprovados pela equipe)
+  const STACKS = {
+    empilhado: 'Empilhado',
+    editorial: 'Editorial',
+    bloco: 'Bloco',
+    faixa: 'Na faixa preta',
+    blackout: 'Blackout',
+  };
   const dark = (hex) => {
     const n = parseInt(String(hex).slice(1), 16);
     return ((n >> 16) & 255) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11 < 140;
@@ -191,6 +200,7 @@
       preset: 'vermelho',
       side: 'esq',
       anim: 'pop',
+      layout: 'empilhado',
       card: false,
       cardColor: '#000000',
     };
@@ -273,9 +283,11 @@
       vig.style.opacity = has('oldfilm') ? 1 : vig.style.opacity;
       // faixa preta embaixo: o corte inteiro (layout painel) ou nos trechos com o efeito
       panel.style.opacity = window.CaptionStyles.panelOn(st.layout, st.cap) || has('panel') ? 1 : 0;
-      const c = has('card');
-      card.style.opacity = c ? 1 : 0;
-      if (c) card.style.background = c.color || '#000';
+      const c = has('card'),
+        bo = has('blackout');
+      card.style.opacity = c || bo ? 1 : 0;
+      card.classList.toggle('bo', !!bo); // blackout entra e sai mais devagar (0,3 s), igual à exportação
+      if (c || bo) card.style.background = bo ? '#070707' : c.color || '#000';
       const fl = has('flash');
       flash.style.opacity = fl
         ? (0.6 * Math.max(0, 1 - (t - fl.start) / Math.min(0.35, fl.end - fl.start))).toFixed(2)
@@ -296,6 +308,7 @@
     /* ----- montar palavras de impacto ----- */
     // ws: palavras do corte ({ t, s, e } em segundos desde o início do corte)
     function buildImpact(ws, o = {}) {
+      if (STACKS[o.layout] && o.layout !== 'empilhado') return buildStack(ws, o);
       let P = o.P || PRESETS[o.preset] || PRESETS.vermelho;
       // na cartela (tela de cor), o texto é a estrela: tudo maior, como num pôster
       if (o.card && P.big && P.small)
@@ -449,6 +462,175 @@
       return { overlays, fx, grp };
     }
     shared.buildImpact = buildImpact;
+
+    /* ----- disposições da frase de impacto (escolhidas pela equipe nos exemplos) -----
+       editorial: frase em letra pesada e a parte-chave numa serifa itálica na cor de destaque, alinhada à esquerda;
+       bloco: uma palavra por linha, todas da mesma largura (condensada, maiúsculas), a chave na cor de destaque;
+       faixa: o pregador em cima e a frase grande à esquerda numa faixa preta embaixo (o modelo da equipe);
+       blackout: a tela escurece toda e só a frase-chave fica, no meio (usar pouco: no máximo 1 por corte). */
+    function buildStack(ws, o) {
+      const CSm = window.CaptionStyles,
+        ar = aspect(),
+        vert = ar < 0.7;
+      let lay = o.layout;
+      if (lay === 'faixa' && ar > 1.1) lay = 'editorial'; // no horizontal a faixa embaixo tiraria o pregador
+      const words = ws.map((w, i) => ({ t: clean(w.t), s: w.s, e: w.e, i })).filter((w) => w.t);
+      if (!words.length) return { overlays: [], fx: [] };
+      const P = o.P || PRESETS[o.preset] || PRESETS.vermelho;
+      const accent = P.accent && !lumDark(P.accent) ? P.accent : '#f2c14e';
+      // palavras que pesam no sentido (a direção de arte diz; senão, a mais longa)
+      let bigI = new Set((o.bigIdx || []).filter((k) => words.some((w) => w.i === k)));
+      if (!bigI.size) bigI = new Set([words.reduce((a, b) => (b.t.length > a.t.length ? b : a)).i]);
+      const wFrac = (font, text, upper, italic, size) => (CSm.textW(font, text, upper, italic) * size * CSm.emK(font)) / ar;
+      // quebra em linhas pela largura real das letras
+      const wrap = (arr, f, size, maxW) => {
+        const out = [];
+        for (const w of arr) {
+          const last = out[out.length - 1];
+          const txt = last ? last.map((x) => x.t).concat(w.t).join(' ') : w.t;
+          if (last && wFrac(f.font, txt, f.upper, f.italic, size) <= maxW) last.push(w);
+          else out.push([w]);
+        }
+        return out;
+      };
+      const SANS = { font: 'Inter Black', upper: false, italic: false },
+        SERIF = { font: 'Instrument Serif', upper: false, italic: true },
+        COND = { font: 'Anton', upper: true, italic: false };
+      let lines = []; // { ws, f, size, color }
+      const left = lay === 'editorial' || lay === 'faixa';
+      const x0 = vert ? 0.08 : 0.07,
+        maxW = lay === 'blackout' ? 0.84 : lay === 'faixa' ? 0.84 : vert ? 0.78 : ar > 1.1 ? 0.5 : 0.8;
+      if (lay === 'editorial' || lay === 'blackout') {
+        // a parte-chave começa na primeira palavra forte; se ela abre a frase, a chave são as 1 ou 2 últimas
+        let k = words.findIndex((w) => bigI.has(w.i));
+        if (k <= 0) k = words.length > 1 ? Math.max(1, words.length - 2) : 0;
+        const pre = words.slice(0, k),
+          key = words.slice(k);
+        const top = lay === 'blackout' ? (vert ? 0.1 : 0.12) : vert ? 0.092 : 0.1;
+        let size = top;
+        // diminui até caber: a frase em até 2 linhas e a chave (maior, serifa) em até 2
+        for (; size > 0.035; size *= 0.94) {
+          const a = wrap(pre, SANS, size, maxW),
+            b = wrap(key, SERIF, size * 1.18, maxW);
+          if (a.length <= 2 && b.length <= 2 && [...pre, ...key].every((w) => wFrac(SANS.font, w.t, false, false, size) <= maxW))
+            break;
+        }
+        lines = [
+          ...wrap(pre, SANS, size, maxW).map((l) => ({ ws: l, f: SANS, size, color: '#ffffff' })),
+          ...wrap(key, SERIF, size * 1.18, maxW).map((l) => ({ ws: l, f: SERIF, size: size * 1.18, color: accent })),
+        ];
+      } else if (lay === 'faixa') {
+        let size = vert ? 0.092 : 0.1;
+        const room = 0.255; // da borda de cima da faixa (65,5%) até acima dos botões do app
+        for (; size > 0.03; size *= 0.94) {
+          const ls = wrap(words, SANS, size, maxW);
+          if (ls.length <= 3 && ls.length * size * 0.82 <= room) break;
+        }
+        const ls = wrap(words, SANS, size, maxW);
+        const hot = ls.map((l) => l.some((w) => bigI.has(w.i)));
+        if (!hot.some(Boolean)) hot[hot.length - 1] = true;
+        lines = ls.map((l, i) => ({ ws: l, f: SANS, size, color: hot[i] ? accent : '#ffffff' }));
+      } else {
+        // bloco: palavras de 1 ou 2 letras vão junto com a seguinte; cada linha na mesma largura
+        const gs = [];
+        for (const w of words) {
+          const last = gs[gs.length - 1];
+          if (last && last.join) {
+            last.ws.push(w);
+            last.join = false;
+          } else gs.push({ ws: [w], join: w.t.replace(/[!?.,]/g, '').length <= 2 });
+        }
+        if (gs.length > 1 && gs[gs.length - 1].join === true && gs[gs.length - 1].ws.length === 1) {
+          const lst = gs.pop();
+          gs[gs.length - 1].ws.push(...lst.ws);
+        }
+        const target = vert ? 0.6 : ar > 1.1 ? 0.34 : 0.5;
+        lines = gs.map((g) => {
+          const txt = g.ws.map((w) => w.t).join(' ');
+          const size = Math.min(vert ? 0.15 : 0.2, (target * 0.1) / Math.max(0.001, wFrac(COND.font, txt, true, false, 0.1)));
+          return { ws: g.ws, f: COND, size, color: g.ws.some((w) => bigI.has(w.i)) ? accent : '#ffffff' };
+        });
+      }
+      // empilha pela altura real das letras, com o mesmo espaço entre as linhas
+      const ink = lines.map((l) => {
+        const v = CSm.vm(l.f.font, l.f.italic),
+          t = l.ws.map((w) => w.t).join(' ');
+        const hAbove = l.f.upper
+          ? v.c
+          : /[bdfhklt!?áéíóúâêôãõàç]/.test(t)
+            ? Math.max(v.h || v.c, /[A-ZÀ-Ý]/.test(t) ? v.c : 0)
+            : /[A-ZÀ-Ý]/.test(t)
+              ? v.c
+              : v.x;
+        return {
+          up: l.size * hAbove,
+          down: !l.f.upper && /[gjpqyç,;]/.test(t) ? l.size * v.g : 0,
+          desc: l.size * v.b,
+        };
+      });
+      const gap = lay === 'bloco' ? (vert ? 0.011 : 0.016) : vert ? 0.017 : 0.024;
+      let total = ink.reduce((a, k) => a + k.up + k.down, 0) + gap * (ink.length - 1);
+      // bloco muito alto: diminui tudo junto
+      if (lay === 'bloco' && total > (vert ? 0.42 : 0.6)) {
+        const k = (vert ? 0.42 : 0.6) / total;
+        lines.forEach((l) => (l.size *= k));
+        ink.forEach((n) => ((n.up *= k), (n.down *= k), (n.desc *= k)));
+        total *= k;
+      }
+      let y;
+      if (lay === 'faixa') y = 0.665;
+      else if (lay === 'blackout') y = 0.46 - total / 2;
+      else {
+        const cy = o.cy ?? (vert ? 0.38 : ar > 1.1 ? 0.46 : 0.42);
+        y = clamp(cy - total / 2, o.minY ?? (vert ? 0.13 : 0.08), (vert ? 0.63 : 0.76) - total);
+      }
+      const lastE = words[words.length - 1].e;
+      const end = Math.min(
+        D(),
+        lastE + (lay === 'blackout' ? 0.6 : 0.7),
+        o.nextS != null ? Math.max(lastE + (lay === 'blackout' ? 0.35 : 0.15), o.nextS - 0.04) : 1e9,
+      );
+      const grp = rid();
+      const onDark = lay === 'faixa' || lay === 'blackout';
+      const overlays = lines.map((l, i) => {
+        const base = y + ink[i].up;
+        const yy = base + ink[i].desc;
+        y = base + ink[i].down + gap;
+        const text = l.ws.map((w) => w.t).join(' ');
+        return {
+          id: rid(),
+          type: 'text',
+          text,
+          x: left ? x0 : 0.5,
+          ...(left ? { al: 'l' } : {}),
+          y: +yy.toFixed(3),
+          // cada linha entra quando a primeira palavra dela é dita
+          start: +Math.max(0, l.ws[0].s - 0.12).toFixed(2),
+          end: +end.toFixed(2),
+          hidden: false,
+          size: +l.size.toFixed(4),
+          color: l.color,
+          font: l.f.font,
+          bold: false,
+          italic: l.f.italic,
+          upper: l.f.upper,
+          box: null,
+          // sobre o preto não precisa de contorno; sobre o vídeo, contorno fino escuro e sombra leve
+          outline: onDark ? null : { color: '#000000', w: 1.5 },
+          shadow: onDark ? 0 : 2,
+          ab: true,
+          anim: lay === 'bloco' ? o.anim || 'pop' : lay === 'blackout' ? 'fade' : 'blur',
+          grp,
+          lay,
+        };
+      });
+      const fx = [];
+      const fs0 = Math.max(0, words[0].s - 0.2);
+      if (lay === 'faixa') fx.push({ id: rid(), type: 'panel', start: +fs0.toFixed(2), end: +end.toFixed(2), grp });
+      if (lay === 'blackout')
+        fx.push({ id: rid(), type: 'blackout', start: +fs0.toFixed(2), end: +Math.min(D(), end + 0.15).toFixed(2), grp });
+      return { overlays, fx, grp };
+    }
     // Título-gancho no topo (o "hook" dos cortes virais): até 3 linhas, a palavra de destaque sozinha no meio, maior e
     // na cor do conceito ("DEUS NÃO" / "TERMINOU" / "COM VOCÊ"). Fica fora da área de cima que o Instagram cobre.
     function buildHook(h, P, end) {
@@ -683,6 +865,7 @@
             anim: r.impact ? r.impact.anim : p.anim || ui.anim,
             card: !!p.card,
             cardColor: p.cardColor || '#000000',
+            layout: STACKS[p.stack] ? p.stack : 'empilhado', // editorial, bloco, na faixa preta ou blackout
           });
           if (!n) continue;
           st.overlays.slice(-n).forEach((o) => (o.ai = true));
@@ -782,6 +965,7 @@
             ? `<p class="imp-sel">“${esc(sel.map((w) => w.t).join(' '))}” · ${tm(sel[0].s)}${sel.length > 8 ? ' <b>· frase longa: o impacto funciona melhor com até 8 palavras</b>' : ''}</p>`
             : ''
         }
+        <label>Disposição</label>${chips(Object.entries(STACKS), ui.layout, 'lay')}
         <label>Estilo</label>${chips(
           Object.entries(PRESETS).map(([k, p]) => [k, p.label]),
           ui.preset,
@@ -861,6 +1045,7 @@
       });
       on('[data-pr]', (b) => ((ui.preset = b.dataset.pr), drawDrawer()));
       on('[data-side]', (b) => ((ui.side = b.dataset.side), drawDrawer()));
+      on('[data-lay]', (b) => ((ui.layout = b.dataset.lay), drawDrawer()));
       on('[data-an]', (b) => ((ui.anim = b.dataset.an), drawDrawer()));
       on('[data-cc]', (b) => ((ui.cardColor = b.dataset.cc), drawDrawer()));
       const cs = $('#imp-card', dr);

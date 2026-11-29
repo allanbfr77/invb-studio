@@ -254,6 +254,12 @@ faltar e baixa (ou envia) cada corte da aba, um por vez.
   `data/usage.jsonl` (`lib/usage.js`); a fatura oficial continua no painel de cada empresa.
 - **Barra da prévia**: Ímã, Raio-X (X), Guias (G: centro, terços e, no 9:16, a área que o Instagram/TikTok cobre) e
   Centralizar. A legenda se arrasta direto no vídeo.
+- **Disposição da frase de impacto** (gaveta Impacto → Disposição; a direção de arte escolhe sozinha por frase):
+  **Editorial** (frase pesada branca + parte-chave em serifa itálica dourada, alinhada à esquerda), **Bloco** (uma
+  palavra por linha, todas da mesma largura, condensada), **Na faixa preta** (o pregador em cima, a frase grande à
+  esquerda no preto embaixo) e **Blackout** (a tela escurece, só a frase-chave fica, a voz continua). Blackout: no
+  máximo 1 por corte, só numa frase curta e forte (até 7 palavras), nunca nos 3 primeiros segundos — se o corte não
+  tem essa frase, não leva. Linhas empilhadas pela altura real das letras, prévia igual à exportação.
 
 ### A pregação inteira não fica guardada
 

@@ -515,7 +515,10 @@
               window.CaptionStyles.textW(o.font, o.text, o.upper, o.italic) * sz * ek + (o.box ? sz * 0.9 : 0);
             if (tw(fsz) > W * 0.92) fsz = (fsz * W * 0.92) / tw(fsz);
             const half = tw(fsz) / 2 / W;
-            ox = Math.min(0.96 - half, Math.max(0.04 + half, o.x));
+            ox =
+              o.al === 'l'
+                ? Math.min(Math.max(0.04, 0.96 - half * 2), Math.max(0.04, o.x)) // alinhado à esquerda: x = borda esquerda
+                : Math.min(0.96 - half, Math.max(0.04 + half, o.x));
           }
           // âncora embaixo: o navegador põe o fim da caixa no descendente da fonte; o ASS, na medida b — acerta a diferença
           let top = o.y;
@@ -524,10 +527,12 @@
               s0 = fsz / H;
             top = o.y - vv.b * s0 + vv.dh * vv.k * s0;
           }
-          const pos = `left:${ox * 100}%;top:${top * 100}%${o.ab ? ';transform:translate(-50%,-100%)' : ''}`;
+          const tf = o.al === 'l' ? (o.ab ? 'translate(0,-100%)' : 'translate(0,-50%)') : o.ab ? 'translate(-50%,-100%)' : '';
+          const pos = `left:${ox * 100}%;top:${top * 100}%${tf ? `;transform:${tf}` : ''}`;
           if (o.type === 'image')
             return `<div class="dlx-ov ${sel ? 'sel' : ''}" data-id="${o.id}" style="${pos};width:${o.w * 100}%;opacity:${st.tools.xray ? 0.35 : o.op};${o.hidden ? 'display:none' : ''}"><img src="/api/library/${o.imgId}/file" alt="" draggable="false"><i class="dlx-h" data-h="1"></i></div>`;
           const sty = [
+            o.al === 'l' ? 'text-align:left' : '',
             `font-size:${fsz * ek}px`, // o tamanho do ASS é a caixa da fonte: em = tamanho × emK
             o.ab ? 'line-height:normal' : '',
             `color:${o.color}`,
