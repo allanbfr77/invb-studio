@@ -68,7 +68,10 @@
     voice.preload = 'auto';
     const vp = { url: '', a: 0, b: 0, state: '', err: '', busy: false };
     let vpTimer = 0,
-      vol0 = null;
+      vol0 = null,
+      vHard = true, // próximo acerto é um pulo (começou a tocar ou buscou na barra)
+      vLastHard = 0,
+      vDrift = 0;
     const vCovers = () => !!vp.url && vp.a <= st.start + 0.01 && vp.b >= st.end - 0.01;
     shared.voiceText = () =>
       st.voice !== 'ia'
@@ -132,9 +135,27 @@
         if (!voice.paused) voice.pause();
         return;
       }
-      if (Math.abs(voice.playbackRate - v.playbackRate) > 0.001) voice.playbackRate = v.playbackRate;
+      // Acerto suave: a voz anda junto com o vídeo ajustando de leve a velocidade dela (±2% ou ±4%), em vez de pular
+      // para o lugar certo a cada diferença pequena. No Safari a leitura do tempo do áudio oscila, e os pulos faziam a
+      // voz sair travada. Pulo de verdade só ao começar a tocar, depois de buscar na barra ou num trecho removido.
+      const rate = v.playbackRate || 1;
       const want = v.currentTime - vp.a;
-      if (Math.abs(voice.currentTime - want) > (voice.paused || v.seeking ? 0.05 : 0.25)) voice.currentTime = want;
+      const drift = voice.currentTime - want; // positivo: a voz está adiantada
+      const now = performance.now();
+      if (voice.paused || v.seeking || vHard || Math.abs(drift) > 0.8) {
+        if ((Math.abs(drift) > 0.04 || voice.paused) && now - vLastHard > 250) {
+          voice.currentTime = Math.max(0, want);
+          vLastHard = now;
+        }
+        vHard = false;
+        vDrift = 0;
+        if (Math.abs(voice.playbackRate - rate) > 0.001) voice.playbackRate = rate;
+      } else {
+        vDrift = vDrift * 0.92 + drift * 0.08; // média: ignora o tremido da leitura
+        const step = Math.abs(vDrift) < 0.05 ? 0 : Math.abs(vDrift) < 0.2 ? 0.02 : 0.04;
+        const r = rate * (1 - Math.sign(vDrift) * step);
+        if (Math.abs(voice.playbackRate - r) > 0.001) voice.playbackRate = r;
+      }
       if (voice.paused) voice.play().catch(() => {});
     }
     shared.voiceCheck = () => {
@@ -147,7 +168,11 @@
     };
     if (typeof setTimeout === 'function') setTimeout(() => shared.voiceCheck(), 600); // ao abrir um corte que já está com a voz separada
     v.addEventListener('pause', () => voice.pause());
-    v.addEventListener('seeked', syncVoice);
+    v.addEventListener('seeked', () => {
+      vHard = true;
+      syncVoice();
+    });
+    v.addEventListener('play', () => (vHard = true));
 
     const music = new Audio();
     music.loop = true;
