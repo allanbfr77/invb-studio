@@ -349,6 +349,8 @@
         const len = Math.max(0, r.b - r.a - removedIn(st.start + r.a, st.start + r.b));
         t += len / r.sp - len / sp;
       }
+      // encerramento (vídeos depois do fim do corte)
+      for (const x of st.inserts || []) if (x.end) t += x.dur || 0;
       return Math.max(0, t);
     };
     // velocidade no instante t do corte (o trecho marcado ou a velocidade do corte)
@@ -460,8 +462,8 @@
         <main class="dlx-mid">
           <div class="dlx-tools" id="dx-tools"></div>
           <div class="dlx-stage" id="dx-stage"><video id="dx-v" playsinline preload="metadata"></video><div class="dlx-cap" id="dx-cap"></div><div class="dlx-ovs" id="dx-ovs"></div><div class="dlx-fixarts" id="dx-fixlayer" aria-hidden="true"></div><div class="dlx-guides" id="dx-guides"></div><button class="dlx-play" id="dx-play" aria-label="Reproduzir"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M7 4l13 8-13 8z"/></svg></button></div>
-          <div class="dlx-prog"><span id="dx-t0">0:00</span><input type="range" id="dx-seek" min="0" max="1" step="0.05" value="0" aria-label="Posição"><span id="dx-t1"></span></div>
-          <div class="dlx-trim" id="dx-trim" aria-label="Começo e fim do corte"><canvas id="dx-wave"></canvas><div class="dlx-trsel" id="dx-trsel"><i class="h l" data-h="s" role="slider" tabindex="0" aria-label="Começo do corte"></i><i class="h r" data-h="e" role="slider" tabindex="0" aria-label="Fim do corte"></i></div><div class="dlx-trcuts" id="dx-trcuts"></div><div class="dlx-trrng" id="dx-trrng" hidden><span class="dlx-trrng-b"><button id="dx-trcut">✂ Remover trecho</button><button id="dx-trx" aria-label="Desmarcar" title="Desmarcar">×</button></span></div><div class="dlx-trph" id="dx-trph"></div></div>
+          <div class="dlx-prog"><span id="dx-t0">0:00</span><input type="range" id="dx-seek" min="0" max="1" step="0.05" value="0" aria-label="Posição"><span id="dx-t1"></span><span id="dx-tout" class="dlx-tout" title="Quanto o vídeo exportado vai ter, com a velocidade, os trechos removidos e o encerramento"></span></div>
+          <div class="dlx-trim" id="dx-trim" aria-label="Começo e fim do corte"><canvas id="dx-wave"></canvas><div class="dlx-trsel" id="dx-trsel"><i class="h l" data-h="s" role="slider" tabindex="0" aria-label="Começo do corte"></i><i class="h r" data-h="e" role="slider" tabindex="0" aria-label="Fim do corte"></i></div><div class="dlx-trcuts" id="dx-trcuts"></div><div class="dlx-trins" id="dx-trins"></div><div class="dlx-trrng" id="dx-trrng" hidden><span class="dlx-trrng-b"><button id="dx-trcut">✂ Remover trecho</button><button id="dx-trx" aria-label="Desmarcar" title="Desmarcar">×</button></span></div><div class="dlx-trph" id="dx-trph"></div></div>
           <div class="dlx-triml"><span id="dx-trl"></span><span class="mid">Arraste as pontas para o começo e o fim. Arraste dentro da barra para marcar um trecho e remover.</span><span id="dx-trr"></span></div>
           <p class="dlx-note" id="dx-note"></p></main>
         <section class="dlx-drawer" id="dx-drawer" hidden></section>

@@ -51,7 +51,7 @@
     const durTxt = () =>
       Math.abs(outD() - D()) < 0.05
         ? `Duração do corte: ${tm(D())}`
-        : `Duração do corte: ${tm(outD())} (era ${tm(D())})`;
+        : `Duração do corte: ${tm(D())} · com as edições: ${tm(outD())}`;
     const spLabel = (x) => String(+(+x).toFixed(2)).replace('.', ',') + 'x';
     const sw = (id, on) => `<button class="dlx-sw" role="switch" aria-checked="${on}" id="${id}"></button>`;
     function drawLeft() {

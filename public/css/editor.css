@@ -483,3 +483,14 @@
 .sp-row .sp-t{width:68px;padding:4px 6px;border:1px solid var(--border-strong);border-radius:6px;background:var(--surface);color:var(--fg);font:inherit;font-size:12.5px}
 .sp-row select{padding:4px;border:1px solid var(--border-strong);border-radius:6px;background:var(--surface);color:var(--fg);font:inherit;font-size:12.5px}
 .sp-row button{border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:14px;padding:4px}
+
+/* duração final (com velocidade, trechos removidos e encerramento), ao lado do contador */
+.dlx-tout{padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--primary) 16%,transparent);color:var(--fg);white-space:nowrap}
+.dlx-tout:empty{display:none}
+
+/* vídeos inseridos na barra do tempo: bloco que se arrasta e se estica */
+.dlx-trins{position:absolute;inset:0;pointer-events:none}
+.dlx-trins i{position:absolute;top:2px;height:20px;display:flex;align-items:center;min-width:14px;border-radius:6px;pointer-events:auto;cursor:grab;background:#ff9f1c;color:#1a1100;border:1px solid rgba(0,0,0,.35);box-shadow:0 1px 4px rgba(0,0,0,.35);font-style:normal;overflow:hidden;touch-action:none}
+.dlx-trins i:active{cursor:grabbing}
+.dlx-trins b{flex:1;min-width:0;padding:0 14px 0 6px;font:600 11px/20px var(--font,inherit);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dlx-trins .rz{position:absolute;right:0;top:0;bottom:0;width:10px;cursor:ew-resize;background:rgba(0,0,0,.22)}

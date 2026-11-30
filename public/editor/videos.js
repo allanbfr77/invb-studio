@@ -107,6 +107,7 @@
       st.inserts.push({ id: rid(), vid: it.id, name: it.name, end: !!end, at, from: 0, dur, audio: !!it.hasAudio, hideCap: true, vdur: it.dur });
       st.inserts.sort((a, b) => (a.end - b.end) || a.at - b.at);
       commit();
+      if (shared.drawTrim) shared.drawTrim(); // o bloco do vídeo na barra do tempo
       shared.applyFx();
       shared.drawDrawer();
       toast(end ? `“${it.name}” entra depois que o corte acaba.` : `“${it.name}” entra aos ${mmss(at)} do corte.`);
@@ -122,7 +123,7 @@
         ${ui.busy ? `<p class="dlx-sub">${ui.busy === 'drive' ? 'Baixando do Google Drive… (vídeo grande leva alguns minutos)' : 'Enviando o vídeo…'}</p>` : ''}
         ${
           ins.length
-            ? `<h4>No corte</h4><div class="vd-ins">${ins
+            ? `<h4>No corte</h4><p class="dlx-hint" style="margin-top:0">Dica: o vídeo aparece como um bloco laranja na barra do tempo, embaixo do vídeo. Arraste o bloco para mudar onde ele entra e puxe a ponta direita para mudar quanto tempo ele fica.</p><div class="vd-ins">${ins
                 .map(
                   (x) => `<div class="vd-in" data-ins="${x.id}">
                   <div class="vd-h"><b>${esc(nameOf(x))}</b><button class="del" data-vd-rmi="${x.id}" aria-label="Tirar do corte" title="Tirar do corte">✕</button></div>
@@ -240,12 +241,14 @@
         }
         st.inserts = st.inserts.filter((x) => x.vid !== it.id);
         commit();
+        if (shared.drawTrim) shared.drawTrim(); // o bloco do vídeo na barra do tempo
         loadLib();
       });
       const ins = (id) => st.inserts.find((x) => x.id === id);
       on('[data-vd-rmi]', (b) => {
         st.inserts = st.inserts.filter((x) => x.id !== b.dataset.vdRmi);
         commit();
+        if (shared.drawTrim) shared.drawTrim(); // o bloco do vídeo na barra do tempo
         shared.applyFx();
         shared.drawDrawer();
       });
@@ -273,6 +276,7 @@
           if (k === 'dur') x.dur = +clamp(val, 0.3, vdur - x.from).toFixed(2);
           if (!x.end) x.dur = +Math.min(x.dur, Math.max(0.3, D() - x.at)).toFixed(2);
           commit();
+          if (shared.drawTrim) shared.drawTrim(); // o bloco do vídeo na barra do tempo
           shared.applyFx();
           shared.drawDrawer();
         });
@@ -284,6 +288,7 @@
             cs.onclick = () => {
               x.hideCap = !capOff(x);
               commit();
+              if (shared.drawTrim) shared.drawTrim(); // o bloco do vídeo na barra do tempo
               if (shared.paintCap) shared.paintCap();
               shared.drawDrawer();
             };
@@ -295,6 +300,7 @@
             sw.onclick = () => {
               x.audio = !x.audio;
               commit();
+              if (shared.drawTrim) shared.drawTrim(); // o bloco do vídeo na barra do tempo
               shared.applyFx();
               shared.drawDrawer();
             };

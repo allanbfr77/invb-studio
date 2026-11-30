@@ -293,8 +293,15 @@ faltar e baixa (ou envia) cada corte da aba, um por vez.
   (com o cliente OAuth configurado) — senão, deixe como "Qualquer pessoa com o link". Até 1 GB. "Som do vídeo" vale
   também no encerramento (desligado, fica em silêncio).
 - **Velocidade por trecho** (painel Velocidade → "Velocidade por trecho"): ex. de 2:09 a 3:00 em 1,5x; antes e depois
-  vale a velocidade do corte. A prévia toca cada trecho na velocidade dele; a exportação corta, muda a velocidade de cada
-  pedaço (sem mudar o tom da voz) e emenda, depois da legenda e dos textos (tudo continua junto).
+  vale a velocidade do corte. A prévia toca cada trecho na velocidade dele; a exportação muda a velocidade de forma
+  contínua (sem cortar e emendar, sem mudar o tom da voz), depois da legenda e dos textos. A música de fundo entra
+  depois da velocidade, sempre no ritmo normal (não acelera e volta junto com a voz). O contador embaixo do vídeo fica
+  no tempo do corte (a mesma referência dos trechos e dos vídeos); quanto o vídeo final vai ter aparece à parte,
+  em "Final: m:ss" (velocidade, trechos removidos e encerramento).
+- **Vídeo inserido na barra do tempo**: cada vídeo posto "Neste momento" vira um bloco laranja na barra embaixo do
+  vídeo. Arraste para mudar onde entra; puxe a ponta direita para mudar quanto tempo fica (até o fim do vídeo).
+- A sugestão de efeitos do Claude não usa mais o "Mosaico" (no rosto do pregador parecia defeito); ele continua
+  disponível para escolher na mão.
 - **Versículos na legenda**: a direção de arte reconhece a citação ("Mateus capítulo 2, verso 3") e corrige a escrita
   — livro com maiúscula, vírgula, texto lido entre aspas — só mudando maiúscula, pontuação e aspas da mesma palavra,
   então cada palavra mantém o tempo exato da fala (texto corrigido com o mesmo número de palavras não perde a sincronia).

@@ -390,6 +390,17 @@
               `<i data-rc="${r[0]}" style="left:${trimX(r[0])}%;width:${Math.max(0.4, trimX(r[1]) - trimX(r[0]))}%" title="Trecho removido — clique para devolver"></i>`,
           )
           .join('');
+      // vídeos da equipe por cima: um bloco na barra, que se arrasta (muda onde entra) e se estica pela ponta
+      // direita (muda quanto tempo fica)
+      const ie = $('#dx-trins', root);
+      if (ie)
+        ie.innerHTML = (st.inserts || [])
+          .filter((x) => !x.end)
+          .map((x) => {
+            const a = st.start + x.at;
+            return `<i data-ins="${esc(x.id)}" style="left:${trimX(a)}%;width:${Math.max(0.8, trimX(a + x.dur) - trimX(a))}%" title="${esc(x.name || 'Vídeo')}: arraste para mudar onde entra; puxe a ponta direita para mudar quanto tempo fica"><b>▶ ${esc(x.name || 'Vídeo')}</b><span class="rz" data-rz></span></i>`;
+          })
+          .join('');
       const rg = $('#dx-trrng', root);
       if (!rg) return;
       rg.hidden = !trim.rng;
@@ -438,7 +449,7 @@
       v.currentTime = h === 's' ? st.start : st.end;
       drawTrim();
       const t0 = $('#dx-t1', root);
-      if (t0) t0.textContent = tm(outD());
+      if (t0) t0.textContent = tm(D());
     };
     const trimDone = (h) => {
       trim.drag = null;
@@ -482,8 +493,53 @@
       });
       // clique: vai para o ponto; arrastar dentro do corte: marca um trecho (aparece o botão "Remover trecho" e os
       // campos Início/Fim da seção "Remover trecho" se preenchem); clique num trecho riscado: devolve ao corte
+      // arrastar o bloco de um vídeo inserido: move (ou estica pela ponta direita); a prévia mostra o ponto
+      const insEl = $('#dx-trins', root);
+      if (insEl) {
+        let g = null;
+        insEl.addEventListener('pointerdown', (e) => {
+          const bk = e.target.closest('[data-ins]');
+          if (!bk) return;
+          const x = (st.inserts || []).find((i) => i.id === bk.dataset.ins);
+          if (!x) return;
+          e.preventDefault();
+          e.stopPropagation();
+          v.pause();
+          g = { x, rz: !!e.target.closest('[data-rz]'), t0: at(e), at0: x.at, dur0: x.dur, moved: false };
+          bk.setPointerCapture(e.pointerId);
+        });
+        insEl.addEventListener('pointermove', (e) => {
+          if (!g) return;
+          const dt = at(e) - g.t0;
+          if (Math.abs(dt) > 0.05) g.moved = true;
+          if (!g.moved) return;
+          const x = g.x,
+            max = x.vdur ? Math.max(0.3, x.vdur - (x.from || 0)) : 3600;
+          if (g.rz) x.dur = +clamp(g.dur0 + dt, 0.3, Math.min(max, D() - x.at)).toFixed(2);
+          else x.at = +clamp(g.at0 + dt, 0, Math.max(0, D() - x.dur)).toFixed(2);
+          drawCuts();
+          v.currentTime = st.start + (g.rz ? Math.max(x.at, x.at + x.dur - 0.05) : x.at);
+          if (shared.applyFx) shared.applyFx();
+        });
+        const done = () => {
+          if (!g) return;
+          const { x, moved } = g;
+          g = null;
+          if (!moved) {
+            // só clicou: vai para o começo do vídeo inserido
+            v.currentTime = st.start + x.at;
+            return;
+          }
+          st.inserts.sort((p, q) => p.end - q.end || p.at - q.at);
+          commit();
+          if (shared.applyFx) shared.applyFx();
+          if (shared.drawDrawer) shared.drawDrawer();
+        };
+        insEl.addEventListener('pointerup', done);
+        insEl.addEventListener('pointercancel', done);
+      }
       box.addEventListener('pointerdown', (e) => {
-        if (e.target.closest('.h') || e.target.closest('.dlx-trrng-b')) return;
+        if (e.target.closest('.h') || e.target.closest('.dlx-trrng-b') || e.target.closest('[data-ins]')) return;
         const rc = e.target.closest('[data-rc]');
         if (rc) {
           if (shared.restoreCut) shared.restoreCut(+rc.dataset.rc);
@@ -538,8 +594,13 @@
       const t = relT();
       $('#dx-seek', root).max = D().toFixed(2);
       $('#dx-seek', root).value = t;
-      $('#dx-t0', root).textContent = tm(Math.max(0, t - removedIn(st.start, st.start + t)) / (st.speed || 1));
-      $('#dx-t1', root).textContent = tm(outD());
+      // o contador fica no tempo do corte, sem recalcular pela velocidade (é a mesma referência dos trechos de
+      // velocidade e dos vídeos); quanto o vídeo final vai ter aparece à parte
+      $('#dx-t0', root).textContent = tm(t);
+      $('#dx-t1', root).textContent = tm(D());
+      const fin = outD(),
+        to = $('#dx-tout', root);
+      if (to) to.textContent = Math.abs(fin - D()) >= 0.5 ? `Final: ${tm(fin)}` : '';
     };
     v.addEventListener('timeupdate', () => {
       if (v.currentTime >= st.end - 0.05 && !v.paused) {
