@@ -302,6 +302,14 @@ faltar e baixa (ou envia) cada corte da aba, um por vez.
   vídeo. Arraste para mudar onde entra; puxe a ponta direita para mudar quanto tempo fica (até o fim do vídeo).
   O encerramento ("No fim") aparece na barra logo depois do fim do corte, e a prévia toca o corte e segue direto
   para o encerramento. O vídeo inserido e a música acompanham a velocidade da prévia (sem pular).
+- **Música de fundo — quando toca**: na gaveta Som, "Entra aos" e "Sai aos" (minutos:segundos do corte, ou "Agora"
+  para usar o ponto do vídeo). Com "Até o fim de tudo" ligado (o padrão), a música vai até o vídeo acabar, inclusive
+  por cima do encerramento. A prévia segue a mesma minutagem. O MP3 ("só o áudio") sai com a mesma mistura do vídeo:
+  música, efeitos, vídeos da equipe e encerramento (antes saía só a voz).
+- **Prévia sem a música original** ("Deixar só a voz", painel Remover música): na primeira vez o Studio separa a voz
+  do trecho do corte em segundo plano (`lib/voice-sep.js`, guardada em `clips/voz/`) e a prévia passa a tocar só a voz,
+  para ouvir a música nova sem a antiga por baixo. A exportação reaproveita a mesma voz separada (não roda o modelo de
+  novo). Rotas: `POST /api/uploads/<id>/clips/<corte>/voice` (202 enquanto separa, 200 com o endereço quando pronta).
 - **Som sem buracos nas emendas**: trechos removidos e pausas tiradas são cortados no quadro exato (30 por segundo),
   então não sobra silêncio nem atraso em cada emenda; na velocidade única (ex.: 1,05x) o som fica junto da boca; a
   passagem para o encerramento tem um fade curto, sem estalo; gravação mono não perde volume.

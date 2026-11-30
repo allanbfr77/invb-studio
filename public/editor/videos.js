@@ -105,7 +105,10 @@
     });
     // Encerramento: vem depois que o corte acaba. A prévia toca um vídeo depois do outro (em 1x, ajustado ao quadro
     // com barras pretas, como no arquivo) e no fim chama done(). Tocar ou buscar na prévia interrompe.
-    let endStop = null;
+    let endStop = null,
+      endClock = () => null;
+    // segundos já tocados do encerramento, ou null quando ele não está tocando (a música da prévia segue por cima)
+    shared.endT = () => endClock();
     const playEnd = (list, done) => {
       if (endStop) endStop(true);
       list = (list || []).filter((x) => x && x.vid);
@@ -116,8 +119,11 @@
         mutedByUs = false;
       }
       let i = -1,
-        x = null;
+        x = null,
+        base = 0; // segundos dos vídeos do encerramento que já passaram
+      endClock = () => (endShow ? base + Math.max(0, layer.currentTime - ((x && x.from) || 0)) : null);
       const next = () => {
+        if (x) base += x.dur || 0;
         i++;
         x = list[i];
         if (!x) return stop();

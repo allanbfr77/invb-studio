@@ -504,3 +504,8 @@
 @keyframes dlxFlash{0%,100%{box-shadow:0 1px 4px rgba(0,0,0,.35)}30%,70%{box-shadow:0 0 0 3px #fff,0 0 0 6px #ff9f1c}}
 .dlx-trins i.flash{animation:dlxFlash .7s ease-in-out 3}
 .vd-in.flash{animation:dlxFlash .7s ease-in-out 3}
+
+/* música: entra aos / sai aos */
+.som-tm{display:flex;align-items:center;gap:8px;margin:6px 0}
+.som-tm label{display:flex;align-items:center;gap:6px;font-size:13px}
+.som-tm .vd-t{width:64px}

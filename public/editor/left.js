@@ -183,7 +183,8 @@
           'Remover música',
           !ctx.voiceAI ? 'Não instalado' : st.voice === 'ia' ? 'Ligado' : 'Desligado',
           `
-          <div class="dlx-row"><div><b>Deixar só a voz</b><small>Tira a música de fundo com IA, no seu computador. A exportação demora mais e o efeito não aparece na prévia.</small></div><button class="dlx-sw" role="switch" aria-checked="${st.voice === 'ia'}" id="dx-mu"${ctx.voiceAI ? '' : ' disabled title="Precisa instalar a remoção de música neste computador"'}></button></div>
+          <div class="dlx-row"><div><b>Deixar só a voz</b><small>Tira a música de fundo com IA, no seu computador. Na primeira vez o Studio separa a voz (leva um tempinho) e a prévia passa a tocar só a voz.</small></div><button class="dlx-sw" role="switch" aria-checked="${st.voice === 'ia'}" id="dx-mu"${ctx.voiceAI ? '' : ' disabled title="Precisa instalar a remoção de música neste computador"'}></button></div>
+          <p class="dlx-hint" id="dx-mu-st" role="status">${shared.voiceText ? esc(shared.voiceText()) : ''}</p>
           ${ctx.voiceAI ? '' : '<p class="dlx-hint">Para liberar, rode uma vez <code>install/instalar-voz-ia.command</code> (Mac) ou <code>install\\instalar-voz-ia.bat</code> (Windows) e abra o app de novo.</p>'}`,
         ),
       ].join('');
@@ -294,6 +295,7 @@
           st.voice = st.voice === 'ia' ? 'off' : 'ia';
           commit();
           drawLeft();
+          if (shared.voiceCheck) shared.voiceCheck(); // separa a voz para a prévia (ou volta ao som original)
         };
       // Remover trecho: dois cliques (início e fim) na posição atual do vídeo. Os tempos são do vídeo original.
       const ca = $('#dx-ca', L),

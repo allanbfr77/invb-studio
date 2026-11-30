@@ -62,6 +62,93 @@
       }
       playing.clear();
     };
+    /* ----- voz separada na prévia ("Deixar só a voz"): o Studio separa a voz do trecho uma vez e a prévia toca esse
+       arquivo no lugar do som original (que fica sem volume), para ouvir o corte já sem a música antiga ----- */
+    const voice = new Audio();
+    voice.preload = 'auto';
+    const vp = { url: '', a: 0, b: 0, state: '', err: '', busy: false };
+    let vpTimer = 0,
+      vol0 = null;
+    const vCovers = () => !!vp.url && vp.a <= st.start + 0.01 && vp.b >= st.end - 0.01;
+    shared.voiceText = () =>
+      st.voice !== 'ia'
+        ? ''
+        : vp.state === 'working'
+          ? 'Separando a voz para a prévia… Leva mais ou menos o tempo do corte; pode continuar editando.'
+          : vp.state === 'ready' && vCovers()
+            ? '✓ A prévia já toca só a voz (sem a música original). A exportação usa esta mesma voz.'
+            : vp.state === 'error'
+              ? vp.err
+              : '';
+    const paintVoice = () => {
+      const e = document.querySelector('#dx-mu-st');
+      if (e) e.textContent = shared.voiceText();
+    };
+    async function askVoice() {
+      if (st.voice !== 'ia' || vp.busy) return;
+      clearTimeout(vpTimer);
+      vp.busy = true;
+      try {
+        const r = await fetch(`/api/uploads/${upload.id}/clips/${clip.id}/voice`, {
+          method: 'POST',
+          headers: { 'x-invb': '1', 'content-type': 'application/json' },
+          body: JSON.stringify({ start: st.start, end: st.end, retry: vp.state === 'error' }),
+        });
+        const j = await r.json().catch(() => ({}));
+        if (r.status === 200 && j.url) {
+          Object.assign(vp, { url: j.url, a: +j.a || 0, b: +j.b || 0, state: 'ready', err: '' });
+          if (!voice.src.endsWith(j.url)) voice.src = j.url;
+        } else if (r.status === 202) {
+          vp.state = 'working';
+          vpTimer = setTimeout(askVoice, 2500);
+        } else {
+          vp.state = 'error';
+          vp.err = j.error || 'Não consegui separar a voz para a prévia.';
+        }
+      } catch {
+        vp.state = 'error';
+        vp.err = 'Sem conexão com o Studio.';
+      }
+      vp.busy = false;
+      paintVoice();
+    }
+    function syncVoice() {
+      if (st.voice === 'ia' && !vCovers() && !vp.busy && vp.state !== 'working' && vp.state !== 'error') askVoice();
+      const on = st.voice === 'ia' && vp.state === 'ready' && vCovers();
+      if (!on) {
+        if (!voice.paused) voice.pause();
+        if (vol0 !== null) {
+          v.volume = vol0;
+          vol0 = null;
+        }
+        return;
+      }
+      if (vol0 === null) {
+        vol0 = v.volume || 1;
+        v.volume = 0;
+      }
+      voice.muted = v.muted; // vídeo da equipe com som por cima: a voz some, como no arquivo
+      if (v.paused) {
+        if (!voice.paused) voice.pause();
+        return;
+      }
+      if (Math.abs(voice.playbackRate - v.playbackRate) > 0.001) voice.playbackRate = v.playbackRate;
+      const want = v.currentTime - vp.a;
+      if (Math.abs(voice.currentTime - want) > (voice.paused || v.seeking ? 0.05 : 0.25)) voice.currentTime = want;
+      if (voice.paused) voice.play().catch(() => {});
+    }
+    shared.voiceCheck = () => {
+      if (st.voice !== 'ia') {
+        clearTimeout(vpTimer);
+        if (vp.state !== 'ready') vp.state = '';
+      } else if (vp.state === 'error') vp.state = ''; // ligou de novo: tenta de novo
+      syncVoice();
+      paintVoice();
+    };
+    if (typeof setTimeout === 'function') setTimeout(() => shared.voiceCheck(), 600); // ao abrir um corte que já está com a voz separada
+    v.addEventListener('pause', () => voice.pause());
+    v.addEventListener('seeked', syncVoice);
+
     const music = new Audio();
     music.loop = true;
     let lastT = null,
@@ -69,6 +156,7 @@
     v.addEventListener('play', () => (musFail = false));
     const speaking = (t) => (shared.relWords ? shared.relWords() : []).some((w) => t >= w.s - 0.15 && t <= w.e + 0.25);
     function tick() {
+      syncVoice();
       const t = shared.relT ? shared.relT() : 0;
       if (!v.paused && lastT !== null && t > lastT && t - lastT < 0.5)
         for (const s of st.sfx) if (s.at > lastT && s.at <= t) playSfx(s.type, s.vol);
@@ -82,7 +170,16 @@
       if (!music.src.endsWith(src)) music.src = src;
       // a exportação abaixa a música só quando ele fala; a prévia faz o mesmo de forma simples
       music.volume = clamp(m.vol * (m.duck && speaking(t) ? 0.35 : 1), 0, 1);
-      if (v.paused) {
+      // encerramento tocando (o corte está parado no fim): a música segue por cima dele, como no arquivo
+      const endT = shared.endT ? shared.endT() : null;
+      if (v.paused && endT === null) {
+        if (!music.paused) music.pause();
+        return;
+      }
+      // entra aos / sai aos (tempo do corte); sem "sai aos", vai até o fim de tudo (encerramento incluído)
+      const at = m.at || 0;
+      const on = endT !== null ? m.until === null || m.until === undefined : t >= at && (m.until === null || m.until === undefined || t < m.until);
+      if (!on) {
         if (!music.paused) music.pause();
         return;
       }
@@ -90,7 +187,8 @@
       // A música anda no tempo de saída (o que se ouve), não no tempo do corte: o corte anda na velocidade da prévia
       // (1,05x, 1,5x num trecho) e pula os trechos removidos, a música toca em 1x. Antes a diferença crescia e a
       // música era "puxada" a cada poucos segundos (o engasgo). Agora só corrige numa busca ou travada de verdade.
-      const want = (m.from || 0) + (shared.outAt ? shared.outAt(t, true) : t);
+      const oa = (x) => (shared.outAt ? shared.outAt(x, true) : x);
+      const want = (m.from || 0) + (endT !== null ? oa(D()) + endT : oa(t)) - oa(at);
       if (music.duration) {
         const w = want % music.duration,
           d = Math.abs(music.currentTime - w);
@@ -321,6 +419,10 @@
               <label>Começar a música em <b id="som-from-t">${mmss(m.from || 0)}</b>${musDur(m) ? ` <small>de ${mmss(musDur(m))}</small>` : ''}</label>
               <input type="range" id="som-from" min="0" max="${Math.max(1, Math.floor(musDur(m) - 5))}" step="1" value="${Math.round(m.from || 0)}" aria-label="Trecho da música (começo)">
               <button class="ap-btn" id="som-hear-from">${ui.playing === 'from' ? '❚❚ Parar' : '▶ Ouvir daqui'}</button>
+              <h5 class="sp-h">Quando a música toca no corte</h5>
+              <div class="som-tm"><label>Entra aos <input class="vd-t" id="som-at" value="${mmss(m.at || 0)}" aria-label="A música entra neste momento do corte"></label><button class="ap-btn" id="som-at-now" title="Usar o ponto onde o vídeo está">Agora</button></div>
+              <div class="dlx-row"><div><b>Até o fim de tudo</b><small>Toca até o vídeo acabar, inclusive por cima do encerramento</small></div>${shared.sw('som-toend', m.until === null || m.until === undefined)}</div>
+              ${m.until === null || m.until === undefined ? '' : `<div class="som-tm"><label>Sai aos <input class="vd-t" id="som-until" value="${mmss(m.until)}" aria-label="A música sai neste momento do corte"></label><button class="ap-btn" id="som-until-now" title="Usar o ponto onde o vídeo está">Agora</button></div>`}
               ${credit ? `<p class="som-credit">Ponha na descrição do vídeo: <span id="som-cred">${esc(credit)}</span> <button class="ap-btn" id="som-copy">Copiar</button></p>` : ''}
               <button class="ap-btn" id="som-rm" style="margin-top:8px">Tirar a música</button></div>`
             : '<p class="dlx-sub" style="margin-top:0">Nenhuma música no corte.</p>'
@@ -493,6 +595,44 @@
         refresh();
       });
       one('som-hear-from', 'click', () => hearFrom());
+      // entra aos / sai aos: minutos:segundos do corte, ou "Agora" (onde o vídeo está)
+      const parseT = (x) => {
+        const p = String(x || '')
+          .trim()
+          .replace(',', '.')
+          .split(':')
+          .map(Number);
+        if (!p.length || p.some((n) => Number.isNaN(n))) return null;
+        return p.reduce((acc, n) => acc * 60 + n, 0);
+      };
+      const setT = (k, val) => {
+        if (val === null || !(val >= 0)) return toast('Use minutos:segundos, por exemplo 0:45.');
+        val = +clamp(val, 0, D()).toFixed(1);
+        if (k === 'at') {
+          st.music.at = val;
+          if (st.music.until !== null && st.music.until !== undefined && st.music.until < val + 1) st.music.until = +Math.min(D(), val + 1).toFixed(1);
+        } else st.music.until = +Math.max(val, (st.music.at || 0) + 1).toFixed(1);
+        refresh();
+        shared.applyFx();
+      };
+      const nowT = () => (shared.relT ? shared.relT() : 0);
+      for (const k of ['at', 'until']) {
+        const inp = $('#som-' + k, dr);
+        if (inp) {
+          inp.onkeydown = (e) => {
+            e.stopPropagation();
+            if (e.key === 'Enter') inp.blur();
+          };
+          inp.onchange = () => setT(k, parseT(inp.value));
+        }
+      }
+      one('som-at-now', 'click', () => setT('at', nowT()));
+      one('som-until-now', 'click', () => setT('until', nowT()));
+      one('som-toend', 'click', () => {
+        st.music.until = st.music.until === null || st.music.until === undefined ? +Math.max(nowT(), (st.music.at || 0) + 1, 1).toFixed(1) : null;
+        refresh();
+        shared.applyFx();
+      });
       // link do YouTube: o servidor baixa o áudio e a música já entra no corte
       const ytGo = async () => {
         const inp = $('#som-yt', dr);
