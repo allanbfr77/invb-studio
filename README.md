@@ -300,6 +300,14 @@ faltar e baixa (ou envia) cada corte da aba, um por vez.
   em "Final: m:ss" (velocidade, trechos removidos e encerramento).
 - **Vídeo inserido na barra do tempo**: cada vídeo posto "Neste momento" vira um bloco laranja na barra embaixo do
   vídeo. Arraste para mudar onde entra; puxe a ponta direita para mudar quanto tempo fica (até o fim do vídeo).
+  O encerramento ("No fim") aparece na barra logo depois do fim do corte, e a prévia toca o corte e segue direto
+  para o encerramento. O vídeo inserido e a música acompanham a velocidade da prévia (sem pular).
+- **Som sem buracos nas emendas**: trechos removidos e pausas tiradas são cortados no quadro exato (30 por segundo),
+  então não sobra silêncio nem atraso em cada emenda; na velocidade única (ex.: 1,05x) o som fica junto da boca; a
+  passagem para o encerramento tem um fade curto, sem estalo; gravação mono não perde volume.
+- **Zoom lento (aproximar/afastar/pulso)** anda suave e centralizado, quadro a quadro, sem saltos.
+- **Vídeos de celular**: MOV antigo, MKV, HEVC e WebM gravado no navegador são aceitos e, quando o Safari não toca o
+  formato, o Studio converte na hora do envio. Vídeos HDR do iPhone saem com a cor certa (sem ficar lavados).
 - A sugestão de efeitos do Claude não usa mais o "Mosaico" (no rosto do pregador parecia defeito); ele continua
   disponível para escolher na mão.
 - **Versículos na legenda**: a direção de arte reconhece a citação ("Mateus capítulo 2, verso 3") e corrige a escrita
