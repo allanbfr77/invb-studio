@@ -52,6 +52,11 @@
       Math.abs(outD() - D()) < 0.05
         ? `Duração do corte: ${tm(D())}`
         : `Duração do corte: ${tm(D())} · com as edições: ${tm(outD())}`;
+    // a cada mudança (vídeo posto ou tirado, trecho removido, desfazer): o texto não ficava para trás
+    shared.durRefresh = () => {
+      const e = $('#dx-spd', root);
+      if (e) e.textContent = durTxt();
+    };
     const spLabel = (x) => String(+(+x).toFixed(2)).replace('.', ',') + 'x';
     const sw = (id, on) => `<button class="dlx-sw" role="switch" aria-checked="${on}" id="${id}"></button>`;
     function drawLeft() {

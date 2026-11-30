@@ -64,7 +64,9 @@
     };
     const music = new Audio();
     music.loop = true;
-    let lastT = null;
+    let lastT = null,
+      musFail = false; // o navegador recusou tocar a música: não insiste (nem busca) até a pessoa tocar de novo
+    v.addEventListener('play', () => (musFail = false));
     const speaking = (t) => (shared.relWords ? shared.relWords() : []).some((w) => t >= w.s - 0.15 && t <= w.e + 0.25);
     function tick() {
       const t = shared.relT ? shared.relT() : 0;
@@ -84,10 +86,20 @@
         if (!music.paused) music.pause();
         return;
       }
-      const want = (m.from || 0) + t;
-      if (music.duration && Math.abs(music.currentTime - (want % music.duration)) > 0.4)
-        music.currentTime = want % music.duration;
-      if (music.paused) music.play().catch(() => {});
+      if (musFail) return;
+      // A música anda no tempo de saída (o que se ouve), não no tempo do corte: o corte anda na velocidade da prévia
+      // (1,05x, 1,5x num trecho) e pula os trechos removidos, a música toca em 1x. Antes a diferença crescia e a
+      // música era "puxada" a cada poucos segundos (o engasgo). Agora só corrige numa busca ou travada de verdade.
+      const want = (m.from || 0) + (shared.outAt ? shared.outAt(t, true) : t);
+      if (music.duration) {
+        const w = want % music.duration,
+          d = Math.abs(music.currentTime - w);
+        if (Math.min(d, music.duration - d) > (music.paused ? 0.05 : 0.6)) music.currentTime = w;
+      }
+      if (music.paused)
+        music.play().catch((err) => {
+          if (err && err.name === 'NotAllowedError') musFail = true;
+        });
     }
     const prev = shared.applyFx || (() => {});
     shared.applyFx = () => {

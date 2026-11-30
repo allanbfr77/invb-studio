@@ -47,9 +47,17 @@
       el.style.filter = on.bw ? 'grayscale(1) contrast(1.15)' : '';
       el.style.transform = on.zoom && !isVid && on.mode !== 'card' ? `scale(${(1 + 0.12 * p).toFixed(4)})` : '';
       if (isVid) {
+        // na mesma velocidade da prévia (a exportação acelera a imagem de apoio junto com o corte); antes tocava em 1x
+        // e era puxada a cada poucos segundos, aos trancos
+        const rate = v.playbackRate || 1;
+        if (Math.abs(el.playbackRate - rate) > 0.001) el.playbackRate = rate;
         const want = t - on.start;
-        if (el.duration && Math.abs((el.currentTime % el.duration) - (want % el.duration)) > 0.35)
-          el.currentTime = want % el.duration;
+        const tol = v.paused || v.seeking || el.paused ? 0.05 : 0.5;
+        if (el.duration) {
+          const d = Math.abs((el.currentTime % el.duration) - (want % el.duration));
+          // o vídeo repete (loop): perto da emenda a diferença "dá a volta"
+          if (Math.min(d, el.duration - d) > tol) el.currentTime = want % el.duration;
+        }
         if (v.paused) el.pause();
         else el.play().catch(() => {});
       }

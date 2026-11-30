@@ -423,6 +423,8 @@ b { font-family: 'Montserrat ExtraBold'; font-size: 34px; color: #c48a12; letter
       );
       const upFix = async (file) => {
         if (!file || !/^image\/(png|jpeg|webp)$/.test(file.type)) return toast('Use uma imagem PNG, JPEG ou WebP.');
+        // o servidor recusa acima de 8 MB: avisa antes de mandar (PNG de Canva em 4K costuma passar disso)
+        if (file.size > 8 * 1024 * 1024) return toast('Imagem grande demais (até 8 MB). Exporte em 1080x1920 ou como JPEG.');
         toast('Importando a arte…');
         try {
           await xh('/api/fixed-arts?name=' + encodeURIComponent(file.name || 'Arte'), file, file.type);

@@ -35,7 +35,15 @@
     layer.style.display = 'none';
     stage.insertBefore(layer, stage.querySelector('.dlx-cap'));
     let mutedByUs = false,
-      endShow = null;
+      endShow = null,
+      // o Safari pode recusar tocar com som um vídeo que não foi iniciado pelo clique da pessoa: aí ele toca sem
+      // som (e a fala do corte continua), em vez de tentar de novo e "puxar" o vídeo a cada quadro
+      noSound = false,
+      failed = false;
+    v.addEventListener('play', () => {
+      noSound = false;
+      failed = false;
+    });
     function tick() {
       if (endShow) return; // mostrando o encerramento
       const t = relT();
@@ -53,43 +61,127 @@
       }
       if (!layer.src.endsWith(vidUrl(on.vid))) layer.src = vidUrl(on.vid);
       layer.style.display = '';
-      layer.muted = !on.audio;
-      if (on.audio && !v.muted) {
+      const snd = on.audio && !noSound;
+      if (layer.muted !== !snd) layer.muted = !snd;
+      if (snd && !v.muted) {
         v.muted = true;
         mutedByUs = true;
-      } else if (!on.audio && mutedByUs) {
+      } else if (!snd && mutedByUs) {
         v.muted = false;
         mutedByUs = false;
       }
+      // Na exportação o vídeo entra antes da velocidade, então acelera junto com o corte: a prévia toca na mesma
+      // velocidade da principal. Antes ficava em 1x, atrasava e era "puxado" (pulo de imagem e de som) a cada
+      // poucos segundos. Com as velocidades iguais, só corrige quando a diferença é de verdade (busca, travada).
+      const rate = v.playbackRate || 1;
+      if (Math.abs(layer.playbackRate - rate) > 0.001) layer.playbackRate = rate;
+      if (!layer.preservesPitch) layer.preservesPitch = true; // a voz não fica fina
+      if (layer.webkitPreservesPitch === false) layer.webkitPreservesPitch = true;
       const want = on.from + (t - on.at);
-      if (Math.abs(layer.currentTime - want) > 0.3) layer.currentTime = want;
+      // passou do fim do arquivo (cortes antigos, com duração maior que o vídeo): fica no último quadro; tocar de
+      // novo um vídeo que acabou o faz voltar ao começo
+      if (layer.duration && want >= layer.duration - 0.05) {
+        if (!layer.paused) layer.pause();
+        return;
+      }
+      if (failed) return;
+      const tol = v.paused || v.seeking || layer.paused ? 0.05 : 0.5;
+      if (Math.abs(layer.currentTime - want) > tol) layer.currentTime = want;
       if (v.paused && !layer.paused) layer.pause();
-      if (!v.paused && layer.paused) layer.play().catch(() => {});
+      if (!v.paused && layer.paused)
+        layer.play().catch((err) => {
+          if (!err || err.name !== 'NotAllowedError') return;
+          if (!layer.muted) noSound = true; // tenta de novo sem som no próximo quadro
+          else failed = true; // nem sem som: deixa parado até a pessoa tocar de novo
+        });
     }
     const prev = shared.applyFx || (() => {});
     shared.applyFx = () => {
       prev();
       tick();
     };
-    v.addEventListener('pause', () => layer.pause());
-    // ver o encerramento (ele vem depois que o corte acaba, então a prévia toca à parte)
-    const showEnd = (x) => {
+    v.addEventListener('pause', () => {
+      if (!endShow) layer.pause(); // a pausa no fim do corte não para o encerramento que acabou de começar
+    });
+    // Encerramento: vem depois que o corte acaba. A prévia toca um vídeo depois do outro (em 1x, ajustado ao quadro
+    // com barras pretas, como no arquivo) e no fim chama done(). Tocar ou buscar na prévia interrompe.
+    let endStop = null;
+    const playEnd = (list, done) => {
+      if (endStop) endStop(true);
+      list = (list || []).filter((x) => x && x.vid);
+      if (!list.length) return done && done();
       v.pause();
-      endShow = x;
-      layer.src = vidUrl(x.vid);
-      layer.muted = !x.audio;
-      layer.style.display = '';
-      layer.currentTime = x.from;
-      layer.play().catch(() => {});
-      const stop = () => {
+      if (mutedByUs) {
+        v.muted = false;
+        mutedByUs = false;
+      }
+      let i = -1,
+        x = null;
+      const next = () => {
+        i++;
+        x = list[i];
+        if (!x) return stop();
+        endShow = x;
+        if (!layer.src.endsWith(vidUrl(x.vid))) layer.src = vidUrl(x.vid);
+        layer.muted = !x.audio;
+        layer.playbackRate = 1;
+        layer.style.objectFit = 'contain';
+        layer.style.zIndex = '5'; // por cima da legenda e dos textos: o encerramento sai sem eles
+        layer.style.display = '';
+        layer.currentTime = x.from || 0;
+        const me = x;
+        layer.play().catch((err) => {
+          // Safari sem permissão para tocar com som: mostra o encerramento sem som, em vez de ficar parado
+          if (err && err.name === 'NotAllowedError' && endShow === me && !layer.muted) {
+            layer.muted = true;
+            layer.play().catch(() => {});
+          }
+        });
+      };
+      // o vídeo pode acabar antes de "a partir de + duração" (cortes antigos): o fim do arquivo também encerra
+      const chk = () => x && layer.currentTime >= (x.from || 0) + x.dur - 0.05 && next();
+      const stop = (silent) => {
         layer.removeEventListener('timeupdate', chk);
+        layer.removeEventListener('ended', onEnded);
+        v.removeEventListener('play', cut);
+        v.removeEventListener('seeking', cut);
         layer.pause();
         layer.style.display = 'none';
+        layer.style.objectFit = '';
+        layer.style.zIndex = '';
         endShow = null;
+        endStop = null;
+        if (!silent && done) done();
       };
-      const chk = () => layer.currentTime >= x.from + x.dur - 0.05 && stop();
+      // tocar no meio do encerramento: para e (se veio do fim do corte) volta ao começo, senão o corte, parado no
+      // fim, entraria no encerramento de novo; buscar na barra só para
+      const cut = (e) => stop(!(e && e.type === 'play'));
+      const onEnded = () => x && next();
+      endStop = stop;
       layer.addEventListener('timeupdate', chk);
-      v.addEventListener('play', stop, { once: true });
+      layer.addEventListener('ended', onEnded);
+      v.addEventListener('play', cut);
+      v.addEventListener('seeking', cut);
+      next();
+    };
+    shared.playEnd = playEnd;
+    const showEnd = (x) => playEnd([x]);
+    // destaca o vídeo recém-posto (na barra do tempo e na gaveta), para a pessoa ver onde ele entrou
+    const flashIns = (id, end) => {
+      const sel = end ? '#dx-trins [data-insend]' : `#dx-trins [data-ins="${id}"]`;
+      const bk = shared.root && shared.root.querySelector(sel);
+      if (bk) {
+        bk.classList.remove('flash');
+        void bk.offsetWidth;
+        bk.classList.add('flash');
+        const tr = shared.root.querySelector('#dx-trim');
+        if (tr && tr.scrollIntoView) tr.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
+      const row = shared.root && shared.root.querySelector(`.vd-in[data-ins="${id}"]`);
+      if (row) {
+        row.classList.add('flash');
+        if (row.scrollIntoView) row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
     };
 
     /* ----- gaveta ----- */
@@ -104,13 +196,19 @@
     const add = (it, end) => {
       const at = end ? 0 : +clamp(relT(), 0, Math.max(0, D() - 0.3)).toFixed(2);
       const dur = +Math.min(it.dur, end ? it.dur : Math.max(0.3, D() - at)).toFixed(2);
-      st.inserts.push({ id: rid(), vid: it.id, name: it.name, end: !!end, at, from: 0, dur, audio: !!it.hasAudio, hideCap: true, vdur: it.dur });
+      const id = rid();
+      st.inserts.push({ id, vid: it.id, name: it.name, end: !!end, at, from: 0, dur, audio: !!it.hasAudio, hideCap: true, vdur: it.dur });
       st.inserts.sort((a, b) => (a.end - b.end) || a.at - b.at);
       commit();
       if (shared.drawTrim) shared.drawTrim(); // o bloco do vídeo na barra do tempo
       shared.applyFx();
       shared.drawDrawer();
-      toast(end ? `“${it.name}” entra depois que o corte acaba.` : `“${it.name}” entra aos ${mmss(at)} do corte.`);
+      flashIns(id, end);
+      toast(
+        end
+          ? `“${it.name}” entra depois que o corte acaba (bloco roxo depois do fim, na barra do tempo).`
+          : `“${it.name}” entra aos ${mmss(at)} do corte (bloco laranja na barra do tempo; arraste para mudar).`,
+      );
     };
     function html() {
       if (ui.lib === null) loadLib();
@@ -273,7 +371,10 @@
           const vdur = (byLib(x.vid) || {}).dur || x.vdur || 900;
           if (k === 'at') x.at = +clamp(val, 0, Math.max(0, D() - 0.3)).toFixed(2);
           if (k === 'from') x.from = +clamp(val, 0, Math.max(0, vdur - 0.3)).toFixed(2);
-          if (k === 'dur') x.dur = +clamp(val, 0.3, vdur - x.from).toFixed(2);
+          if (k === 'dur') x.dur = val;
+          // vale depois de qualquer campo: "a partir de" + duração não passa do fim do vídeo (a exportação corta aí,
+          // e o "Final:" e a prévia contavam segundos que o arquivo não tem)
+          x.dur = +clamp(x.dur, 0.3, Math.max(0.3, vdur - x.from)).toFixed(2);
           if (!x.end) x.dur = +Math.min(x.dur, Math.max(0.3, D() - x.at)).toFixed(2);
           commit();
           if (shared.drawTrim) shared.drawTrim(); // o bloco do vídeo na barra do tempo

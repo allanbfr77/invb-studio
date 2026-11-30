@@ -490,7 +490,17 @@
 
 /* vídeos inseridos na barra do tempo: bloco que se arrasta e se estica */
 .dlx-trins{position:absolute;inset:0;pointer-events:none}
-.dlx-trins i{position:absolute;top:2px;height:20px;display:flex;align-items:center;min-width:14px;border-radius:6px;pointer-events:auto;cursor:grab;background:#ff9f1c;color:#1a1100;border:1px solid rgba(0,0,0,.35);box-shadow:0 1px 4px rgba(0,0,0,.35);font-style:normal;overflow:hidden;touch-action:none}
-.dlx-trins i:active{cursor:grabbing}
-.dlx-trins b{flex:1;min-width:0;padding:0 14px 0 6px;font:600 11px/20px var(--font,inherit);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dlx-trins .rz{position:absolute;right:0;top:0;bottom:0;width:10px;cursor:ew-resize;background:rgba(0,0,0,.22)}
+/* bloco mais alto e com uma área de pegar um pouco maior que ele (era fácil errar o bloco de 20 px) */
+.dlx-trins i{position:absolute;top:2px;height:26px;display:flex;align-items:center;min-width:16px;border-radius:6px;pointer-events:auto;cursor:grab;background:#ff9f1c;color:#1a1100;border:1px solid rgba(0,0,0,.35);box-shadow:0 1px 4px rgba(0,0,0,.35);font-style:normal;touch-action:none;user-select:none;-webkit-user-select:none}
+.dlx-trins i::before{content:'';position:absolute;left:-3px;right:-3px;top:-3px;bottom:-6px}
+.dlx-trins i:active,.dlx-trins.drag,.dlx-trins.drag i{cursor:grabbing}
+.dlx-trins b{flex:1;min-width:0;padding:0 16px 0 6px;font:600 11px/26px var(--font,inherit);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.dlx-trins .rz{position:absolute;right:0;top:0;bottom:0;width:14px;cursor:ew-resize;background:rgba(0,0,0,.22);border-radius:0 5px 5px 0}
+/* encerramento: depois do fim do corte, não se arrasta; o clique mostra o encerramento */
+.dlx-trins i.end{top:auto;bottom:3px;height:22px;background:#8b5cf6;color:#fff;cursor:pointer}
+.dlx-trins i.end b{line-height:22px;padding-right:6px}
+.dlx-trins i.end::before{bottom:-3px}
+/* recém-posto: pisca para a pessoa ver onde entrou */
+@keyframes dlxFlash{0%,100%{box-shadow:0 1px 4px rgba(0,0,0,.35)}30%,70%{box-shadow:0 0 0 3px #fff,0 0 0 6px #ff9f1c}}
+.dlx-trins i.flash{animation:dlxFlash .7s ease-in-out 3}
+.vd-in.flash{animation:dlxFlash .7s ease-in-out 3}

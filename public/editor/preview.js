@@ -393,14 +393,26 @@
       // vídeos da equipe por cima: um bloco na barra, que se arrasta (muda onde entra) e se estica pela ponta
       // direita (muda quanto tempo fica)
       const ie = $('#dx-trins', root);
-      if (ie)
-        ie.innerHTML = (st.inserts || [])
-          .filter((x) => !x.end)
-          .map((x) => {
-            const a = st.start + x.at;
-            return `<i data-ins="${esc(x.id)}" style="left:${trimX(a)}%;width:${Math.max(0.8, trimX(a + x.dur) - trimX(a))}%" title="${esc(x.name || 'Vídeo')}: arraste para mudar onde entra; puxe a ponta direita para mudar quanto tempo fica"><b>▶ ${esc(x.name || 'Vídeo')}</b><span class="rz" data-rz></span></i>`;
-          })
-          .join('');
+      if (ie) {
+        // encerramento: um bloco logo depois do fim do corte (não se arrasta; o clique mostra o encerramento), para a
+        // pessoa ver que o "+ No fim" entrou mesmo sem a lista da gaveta aberta
+        const ends = (st.inserts || []).filter((x) => x.end);
+        const endTot = ends.reduce((a, x) => a + (x.dur || 0), 0);
+        const span = Math.max(0.01, trim.b - trim.a);
+        const ew = clamp((endTot / span) * 100, 12, 40),
+          el0 = Math.min(trimX(st.end), 100 - ew);
+        ie.innerHTML =
+          (st.inserts || [])
+            .filter((x) => !x.end)
+            .map((x) => {
+              const a = st.start + x.at;
+              return `<i data-ins="${esc(x.id)}" style="left:${trimX(a)}%;width:${Math.max(0.8, trimX(a + x.dur) - trimX(a))}%" title="${esc(x.name || 'Vídeo')}: arraste para mudar onde entra; puxe a ponta direita para mudar quanto tempo fica"><b>▶ ${esc(x.name || 'Vídeo')}</b><span class="rz" data-rz></span></i>`;
+            })
+            .join('') +
+          (ends.length
+            ? `<i class="end" data-insend style="left:calc(${el0}% + 8px);width:calc(${ew}% - 8px)" title="Encerramento: ${esc(ends.map((x) => x.name || 'Vídeo').join(', '))} (entra depois que o corte acaba). Clique para ver."><b>⏭ ${esc(ends.length > 1 ? ends.length + ' vídeos no fim' : ends[0].name || 'Encerramento')}</b></i>`
+            : '');
+      }
       const rg = $('#dx-trrng', root);
       if (!rg) return;
       rg.hidden = !trim.rng;
@@ -494,22 +506,15 @@
       // clique: vai para o ponto; arrastar dentro do corte: marca um trecho (aparece o botão "Remover trecho" e os
       // campos Início/Fim da seção "Remover trecho" se preenchem); clique num trecho riscado: devolve ao corte
       // arrastar o bloco de um vídeo inserido: move (ou estica pela ponta direita); a prévia mostra o ponto
+      // Os ouvintes de mover/soltar ficam na janela durante o arraste: o bloco é redesenhado a cada movimento (e
+      // perdia a "captura" do mouse), então soltar fora do bloco ou da barra deixava o bloco grudado no cursor.
       const insEl = $('#dx-trins', root);
       if (insEl) {
         let g = null;
-        insEl.addEventListener('pointerdown', (e) => {
-          const bk = e.target.closest('[data-ins]');
-          if (!bk) return;
-          const x = (st.inserts || []).find((i) => i.id === bk.dataset.ins);
-          if (!x) return;
-          e.preventDefault();
-          e.stopPropagation();
-          v.pause();
-          g = { x, rz: !!e.target.closest('[data-rz]'), t0: at(e), at0: x.at, dur0: x.dur, moved: false };
-          bk.setPointerCapture(e.pointerId);
-        });
-        insEl.addEventListener('pointermove', (e) => {
-          if (!g) return;
+        const onMove = (e) => {
+          if (!g || e.pointerId !== g.pid) return;
+          // soltou o botão fora da janela (o "pointerup" não chega): o primeiro movimento sem botão solta ali
+          if (e.pointerType === 'mouse' && e.buttons === 0) return done(e);
           const dt = at(e) - g.t0;
           if (Math.abs(dt) > 0.05) g.moved = true;
           if (!g.moved) return;
@@ -520,26 +525,58 @@
           drawCuts();
           v.currentTime = st.start + (g.rz ? Math.max(x.at, x.at + x.dur - 0.05) : x.at);
           if (shared.applyFx) shared.applyFx();
-        });
-        const done = () => {
-          if (!g) return;
+        };
+        const done = (e) => {
+          if (!g || (e && e.pointerId !== undefined && e.pointerId !== g.pid)) return;
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', done);
+          window.removeEventListener('pointercancel', done);
+          window.removeEventListener('blur', done);
           const { x, moved } = g;
           g = null;
+          insEl.classList.remove('drag');
           if (!moved) {
             // só clicou: vai para o começo do vídeo inserido
             v.currentTime = st.start + x.at;
             return;
           }
           st.inserts.sort((p, q) => p.end - q.end || p.at - q.at);
+          drawCuts();
           commit();
           if (shared.applyFx) shared.applyFx();
           if (shared.drawDrawer) shared.drawDrawer();
         };
-        insEl.addEventListener('pointerup', done);
-        insEl.addEventListener('pointercancel', done);
+        insEl.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('[data-insend]')) {
+            e.preventDefault();
+            e.stopPropagation();
+            const ends = (st.inserts || []).filter((x) => x.end);
+            if (ends.length && shared.playEnd) shared.playEnd(ends);
+            return;
+          }
+          const bk = e.target.closest('[data-ins]');
+          if (!bk || g) return;
+          const x = (st.inserts || []).find((i) => i.id === bk.dataset.ins);
+          if (!x) return;
+          e.preventDefault();
+          e.stopPropagation();
+          v.pause();
+          g = { x, pid: e.pointerId, rz: !!e.target.closest('[data-rz]'), t0: at(e), at0: x.at, dur0: x.dur, moved: false };
+          insEl.classList.add('drag');
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', done);
+          window.addEventListener('pointercancel', done);
+          window.addEventListener('blur', done); // trocou de janela no meio do arraste: solta onde está
+        });
       }
       box.addEventListener('pointerdown', (e) => {
-        if (e.target.closest('.h') || e.target.closest('.dlx-trrng-b') || e.target.closest('[data-ins]')) return;
+        if (
+          e.target.closest('.h') ||
+          e.target.closest('.dlx-trrng-b') ||
+          e.target.closest('[data-ins]') ||
+          e.target.closest('[data-insend]')
+        )
+          return;
         const rc = e.target.closest('[data-rc]');
         if (rc) {
           if (shared.restoreCut) shared.restoreCut(+rc.dataset.rc);
@@ -598,15 +635,24 @@
       // velocidade e dos vídeos); quanto o vídeo final vai ter aparece à parte
       $('#dx-t0', root).textContent = tm(t);
       $('#dx-t1', root).textContent = tm(D());
+      paintOut();
+    };
+    // "Final:" (quanto o arquivo vai ter): também a cada mudança, não só quando a prévia anda
+    function paintOut() {
       const fin = outD(),
         to = $('#dx-tout', root);
       if (to) to.textContent = Math.abs(fin - D()) >= 0.5 ? `Final: ${tm(fin)}` : '';
+    }
+    // chegou ao fim do corte: com vídeo(s) de encerramento, a prévia segue para eles (como no arquivo); depois volta
+    // ao começo
+    const endOfCut = () => {
+      v.pause();
+      const ends = (st.inserts || []).filter((x) => x.end);
+      if (ends.length && shared.playEnd) shared.playEnd(ends, goStart);
+      else goStart();
     };
     v.addEventListener('timeupdate', () => {
-      if (v.currentTime >= st.end - 0.05 && !v.paused) {
-        v.pause();
-        goStart();
-      }
+      if (v.currentTime >= st.end - 0.05 && !v.paused) endOfCut();
       if (v.currentTime < st.start - 0.3) goStart();
       // A prévia pula os trechos removidos (os marcados à mão; palavras soltas são curtas demais para pular com precisão).
       if (!v.paused) {
@@ -824,6 +870,15 @@
         const sp = shared.speedAt(relT());
         if (Math.abs(v.playbackRate - sp) > 0.001) v.playbackRate = sp;
       }
+      // trechos removidos e o fim do corte, um quadro antes (o "timeupdate" só vem a cada ~250 ms, e dava para ouvir
+      // o começo da palavra removida). currentTime, não fastSeek: o fastSeek do Safari cai no quadro-chave.
+      if (!v.paused && !v.seeking) {
+        const ct = v.currentTime,
+          ahead = v.playbackRate / 60 + 0.01;
+        if (ct >= st.end - 0.05 - ahead) return endOfCut();
+        const r = st.removed.find((x) => x[2] && ct >= x[0] - ahead && ct < x[1] - 0.05);
+        if (r) v.currentTime = Math.min(r[1], st.end);
+      }
     };
     function updateOvVisibility() {
       const t = relT();
@@ -1037,6 +1092,8 @@
       const n = st.overlays.filter((o) => o.type === 'image').length;
       $('#dx-media', root).textContent = `Mídia: ${n}`;
       $('#dx-chip', root).textContent = isAud ? 'só áudio' : st.cap.on ? 'com legendas' : 'sem legendas';
+      paintOut();
+      if (shared.durRefresh) shared.durRefresh(); // "com as edições", na esquerda
       $('#dx-q', root).textContent = `“${segsIn()
         .map((s) => s.text)
         .join(

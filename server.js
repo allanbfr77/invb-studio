@@ -143,7 +143,8 @@ const server = http.createServer(async (req, res) => {
     if (url.startsWith('/api/')) return await api(req, res, url, u.searchParams);
     return serveStatic(req, res, url);
   } catch (e) {
-    if (!res.headersSent) send(res, 400, { error: e.message });
+    // e.status: ex. 413 do rawBody (envio maior que o limite) chega ao navegador com a mensagem certa
+    if (!res.headersSent) send(res, e.status || 400, { error: e.message });
     else res.end();
   }
 });

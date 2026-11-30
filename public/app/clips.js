@@ -416,11 +416,18 @@
                 const capStyles = await api('/caption-styles').catch(() => ({ styles: [], defaultId: null }));
                 if (window.INVBFonts) await window.INVBFonts.load(); // fontes enviadas pela equipe
                 const prefs = await api('/editor-prefs').catch(() => ({ format: null }));
+                // abre com a versão do servidor (a lista daqui pode estar atrás de um "Salvar e fechar")
+                const fresh = await api(`/uploads/${c.id}/clips`).catch(() => null);
+                const kk = (Array.isArray(fresh) && fresh.find((x) => x.id === k.id)) || k;
+                if (Array.isArray(fresh)) {
+                  shared.clips = fresh;
+                  draw();
+                }
                 ClipEditor.open({
                   capStyles,
                   prefs,
                   upload: c,
-                  clip: k,
+                  clip: kk,
                   segs: S.segs,
                   api,
                   toast,

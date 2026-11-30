@@ -222,6 +222,13 @@
       cutArts: [], // artes salvas usadas só neste corte
       inserts: [], // vídeos da equipe no corte (gaveta Vídeos)
       speedRanges: [], // velocidade por trecho ({ a, b, sp }, tempo do corte)
+      // Estes começam com o valor que o resto do código já supõe quando faltam. Sem valor, o "desfazer" não
+      // conseguia voltar (o estado antigo não tinha a chave e a nova ficava) e o editor pedia para salvar à toa.
+      zoom: 1,
+      layout: 'auto',
+      fixArts: true,
+      designV: 0,
+      prevDesign: null,
       sel: null,
       panel: null,
       tab: 'estilos',
@@ -328,8 +335,8 @@
     const D = () => st.end - st.start;
     // Duração do arquivo exportado: a do trecho dividida pela velocidade. É a que aparece na tela.
     // Tempo removido do corte dentro de [a, b], em segundos (trechos e palavras retirados; sobreposições contam uma vez só).
-    const removedIn = (a, b) => {
-      const rs = st.removed
+    const removedIn = (a, b, list) => {
+      const rs = (list || st.removed)
         .map(([x, y]) => [Math.max(x, a), Math.min(y, b)])
         .filter(([x, y]) => y > x)
         .sort((p, q) => p[0] - q[0]);
@@ -353,6 +360,24 @@
       for (const x of st.inserts || []) if (x.end) t += x.dur || 0;
       return Math.max(0, t);
     };
+    // Tempo de saída no instante t do corte (o que a pessoa ouve até ali): a mesma conta de outD, cortada em t.
+    // "skipOnly": conta só os trechos que a prévia pula de verdade (os marcados à mão; palavras soltas ela toca),
+    // para a música da prévia andar junto com o relógio da prévia, sem precisar pular para alcançar.
+    const outAt = (t, skipOnly) => {
+      t = Math.max(0, Math.min(t, D()));
+      const list = skipOnly ? st.removed.filter((r) => r[2]) : st.removed;
+      const sp = st.speed || 1;
+      let o = Math.max(0, t - removedIn(st.start, st.start + t, list)) / sp;
+      for (const r of st.speedRanges || []) {
+        const a = Math.min(r.a, t),
+          b = Math.min(r.b, t);
+        if (b <= a) continue;
+        const len = Math.max(0, b - a - removedIn(st.start + a, st.start + b, list));
+        o += len / r.sp - len / sp;
+      }
+      return Math.max(0, o);
+    };
+    shared.outAt = outAt;
     // velocidade no instante t do corte (o trecho marcado ou a velocidade do corte)
     shared.speedAt = (t) => {
       const r = (st.speedRanges || []).find((x) => t >= x.a && t < x.b);
@@ -397,10 +422,18 @@
         speedRanges: st.speedRanges,
         prevDesign: st.prevDesign, // o desenho de antes da última direção de arte (para voltar)
       });
+    // Desfazer/refazer: volta o estado e mantém o ponto da prévia (antes voltava ao começo do corte, e o próximo
+    // "+ Neste momento" caía no 0:00). Chave que falta no estado antigo volta ao valor de quando o editor abriu.
     const restore = (j) => {
-      Object.assign(st, JSON.parse(j));
+      const o = JSON.parse(j),
+        first = JSON.parse(st.hist[0] || j);
+      for (const k of Object.keys(first)) if (!(k in o)) o[k] = first[k];
+      const t = v.currentTime;
+      Object.assign(st, o);
       shared.wordsDirty = true;
-      reloadAll();
+      reloadAll(true);
+      v.currentTime = Math.min(Math.max(t || 0, st.start), Math.max(st.start, st.end - 0.05));
+      tickUI();
     };
     const commit = () => {
       st.hist.push(snap());
@@ -418,14 +451,14 @@
         await api(`/uploads/${upload.id}/clips/${clip.id}`, { method: 'PATCH', json: { editor: JSON.parse(j) } });
         clip.editor = JSON.parse(j);
         savedSnap = j;
-        if (!quiet) {
-          toast('Edição salva. O próximo "Baixar corte" já sai com ela.');
-          if (onDone) {
-            try {
-              onDone(await api(`/uploads/${upload.id}/clips`));
-            } catch {
-              /* a lista atualiza depois */
-            }
+        if (!quiet) toast('Edição salva. O próximo "Baixar corte" já sai com ela.');
+        // a lista de cortes recebe a versão do servidor a cada salvamento (também no "Salvar e fechar"): senão,
+        // reabrir o corte mostrava uma edição antiga, e salvar de novo apagava o que estava guardado
+        if (onDone) {
+          try {
+            onDone(await api(`/uploads/${upload.id}/clips`));
+          } catch {
+            /* a lista atualiza depois */
           }
         }
       } catch (e) {
@@ -584,11 +617,11 @@
       paintCap();
       if (st.panel === 'legendas') drawDrawer();
     };
-    function reloadAll() {
+    function reloadAll(keepTime) {
       drawLeft();
       drawDrawer();
       renderOverlays();
-      goStart();
+      if (!keepTime) goStart();
       layoutStage();
       tickUI();
       refreshBar();
