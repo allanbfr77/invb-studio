@@ -20,6 +20,17 @@ test('velocidade por trecho: 6 s com 2 s a 2x viram 5 s', { skip: !HAS_FFMPEG },
   let o = info(path.join(dir, 'clips', st.file));
   assert.ok(o.dur > 4.7 && o.dur < 5.3, `deu ${o.dur}`);
   assert.ok(o.audio);
+  // sem engasgo na troca de velocidade: quadros num ritmo constante (nenhum intervalo maior que 1,5 quadro)
+  const pts = String(
+    spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v', '-show_entries', 'frame=pts_time', '-of', 'csv=p=0', path.join(dir, 'clips', st.file)]).stdout,
+  )
+    .split('\n')
+    .filter(Boolean)
+    .map(parseFloat)
+    .filter((x) => !Number.isNaN(x));
+  const gaps = pts.slice(1).map((x, i) => x - pts[i]);
+  const step = (pts[pts.length - 1] - pts[0]) / (pts.length - 1);
+  assert.ok(Math.max(...gaps) < step * 1.5, `maior intervalo ${Math.max(...gaps).toFixed(3)} s (quadro: ${step.toFixed(3)} s)`);
   // trecho sobreposto é ignorado; a velocidade do corte vale fora dos trechos (1,5x fora, 1x no trecho)
   await s.api(base + '/render', { json: { captions: false, speed: 1.5, speedRanges: [{ a: 0, b: 3, sp: 1 }, { a: 2, b: 5, sp: 2 }] } });
   st = await waitRender(s, 'spspspspspsc');
