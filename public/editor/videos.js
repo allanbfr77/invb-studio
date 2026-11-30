@@ -23,6 +23,8 @@
       return m ? (+(m[1] || 0) * 60 + +m[2]) : NaN;
     };
     const ui = { lib: null, busy: false };
+    // a legenda some durante o vídeo? (cortes antigos, sem a escolha: some quando o vídeo usa o som dele)
+    const capOff = (x) => (x.hideCap !== undefined ? !!x.hideCap : !!x.audio);
     if (!Array.isArray(st.inserts)) st.inserts = [];
 
     /* ----- prévia: o vídeo da equipe por cima, no tempo certo ----- */
@@ -102,7 +104,7 @@
     const add = (it, end) => {
       const at = end ? 0 : +clamp(relT(), 0, Math.max(0, D() - 0.3)).toFixed(2);
       const dur = +Math.min(it.dur, end ? it.dur : Math.max(0.3, D() - at)).toFixed(2);
-      st.inserts.push({ id: rid(), vid: it.id, name: it.name, end: !!end, at, from: 0, dur, audio: !!it.hasAudio, vdur: it.dur });
+      st.inserts.push({ id: rid(), vid: it.id, name: it.name, end: !!end, at, from: 0, dur, audio: !!it.hasAudio, hideCap: true, vdur: it.dur });
       st.inserts.sort((a, b) => (a.end - b.end) || a.at - b.at);
       commit();
       shared.applyFx();
@@ -131,6 +133,7 @@
                   }
                   <div class="vd-row"><label>Do vídeo, a partir de <input class="vd-t" data-vd-from="${x.id}" value="${mmss(x.from)}"></label><label>Duração <input class="vd-t" data-vd-dur="${x.id}" value="${mmss(x.dur)}"></label></div>
                   <div class="dlx-row"><div><b>Som do vídeo</b><small>${x.end ? 'Desligado, o encerramento fica em silêncio' : 'Desligado, fica a voz do pregador por baixo'}</small></div>${shared.sw('vd-au-' + x.id, !!x.audio)}</div>
+                  ${x.end ? '' : `<div class="dlx-row"><div><b>Esconder a legenda</b><small>Enquanto o vídeo aparece, a legenda some</small></div>${shared.sw('vd-cap-' + x.id, capOff(x))}</div>`}
                 </div>`,
                 )
                 .join('')}</div>`
@@ -274,6 +277,17 @@
           shared.drawDrawer();
         });
       });
+      for (const x of st.inserts)
+        if (x && !x.end) {
+          const cs = $('#vd-cap-' + x.id, dr);
+          if (cs)
+            cs.onclick = () => {
+              x.hideCap = !capOff(x);
+              commit();
+              if (shared.paintCap) shared.paintCap();
+              shared.drawDrawer();
+            };
+        }
       for (const x of st.inserts)
         if (x) {
           const sw = $('#vd-au-' + x.id, dr);

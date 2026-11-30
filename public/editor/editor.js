@@ -829,7 +829,9 @@
       }
     for (const [a, b] of grp.values()) out.push([Math.max(0, a - 0.05), b]);
     for (const f of e.fx || []) if (f.type === 'card' && !f.ai) out.push([f.start, f.end]);
-    for (const x of e.inserts || []) if (!x.end && x.audio) out.push([x.at, x.at + x.dur]);
+    // vídeo da equipe com "Esconder a legenda" (sem a escolha, cortes antigos: quando usa o som dele)
+    for (const x of e.inserts || [])
+      if (!x.end && (x.hideCap !== undefined ? x.hideCap : x.audio)) out.push([x.at, x.at + x.dur]);
     return out;
   }
   // Opções de exportação a partir de uma edição (a do editor aberto ou a que ficou salva no corte).

@@ -285,7 +285,7 @@ faltar e baixa (ou envia) cada corte da aba, um por vez.
   de músicas. "Começar a música em" é uma barra em min:seg, com "Ouvir daqui".
 - **Vídeos da equipe no corte** (gaveta **Vídeos**): envie vinhetas, encerramentos, testemunhos (MP4, MOV ou WebM, até
   400 MB); ficam salvos em `data/videos/` (`lib/user-videos.js`). Em cada um: **+ Neste momento** (entra por cima, em tela
-  cheia, no tempo atual do corte; "Som do vídeo" liga o som dele e silencia a voz naquele trecho, e a legenda some ali) ou
+  cheia, no tempo atual do corte; "Som do vídeo" liga o som dele e silencia a voz naquele trecho; "Esconder a legenda", ligado por padrão, tira a legenda enquanto o vídeo aparece) ou
   **+ No fim** (encerramento, depois que o corte acaba, com o som dele; num formato diferente ganha barras pretas). Dá
   para escolher de que ponto do vídeo começar e quanto tempo usar. A prévia mostra o vídeo por cima; o encerramento tem
   "▶ Ver o encerramento".
