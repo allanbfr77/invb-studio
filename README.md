@@ -417,10 +417,11 @@ motivo com o botão **Tentar de novo com IA**. A aba **Manuais** guarda só os c
 
 A página **Cortes** ganha também o botão **✨ Sugerir cortes com IA**: o Claude lê a transcrição e
 acrescenta mais cortes à aba Automáticos, cada um com título, nota e o motivo da escolha. Cada corte ganha também o botão
-**✨ Legenda**, que escreve a legenda do Instagram a partir do que foi dito naquele trecho: a 1ª linha é um gancho
-(é o que aparece antes do "mais"), depois 2 a 4 linhas fiéis à pregação e uma chamada (comentar ou enviar para alguém).
-São 5 hashtags (o limite do Instagram): 2 das mais buscadas do conteúdo cristão que combinem com o trecho e 3 do tema,
-sem #fyp/#viral. "Copiar legenda do Instagram" copia a legenda com as hashtags no fim, pronta para colar; dá para
+**✨ Legenda**, que escreve a legenda do Instagram a partir do que foi dito naquele trecho, no tom aprovado pela
+equipe (devocional, simples e caloroso), em 4 blocos curtos: gancho com pergunta (o que aparece antes do "mais"), a
+mensagem central numa frase, uma pergunta de reflexão e "Compartilhe essa mensagem com alguém que…" 🤍. São 5 hashtags
+(o limite do Instagram), com maiúsculas e acentos (#PalavraDeDeus): 2 das mais buscadas do conteúdo cristão que
+combinem com o trecho e 3 do tema, sem #fyp/#viral. "Copiar legenda do Instagram" copia a legenda com as hashtags no fim, pronta para colar; dá para
 ajustar, usar o título no corte ou pedir outra versão. Sem a chave, esses botões não aparecem.
 
 - O `pessoal.env` é só seu: não vai para o GitHub e não deve ser repassado junto com o `equipe.env`.
