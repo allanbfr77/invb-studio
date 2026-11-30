@@ -130,12 +130,13 @@ test(
     assert.equal(got.puts.length, 4);
     assert.equal(JSON.parse(got.puts[3].bytes.toString()).title, 'Outro título');
     const secondVideo = JSON.parse(got.puts[3].bytes.toString()).video;
-    // o vídeo anterior saiu da Vercel quando o novo entrou
-    if (secondVideo !== firstVideo) assert.ok(got.deletes.includes(firstVideo));
+    // o vídeo anterior fica até o próximo envio (a ficha do link fica 1 min em cache e ainda aponta para ele)
+    assert.ok(!got.deletes.includes(firstVideo));
     // parar de compartilhar apaga os arquivos atuais na Vercel
     await s.api(base + '/share', { method: 'DELETE' });
     assert.ok(got.deletes.includes(`https://lojateste.public.blob.vercel-storage.com/cortes/${tok}.json`));
     assert.ok(got.deletes.includes(secondVideo));
+    if (secondVideo !== firstVideo) assert.ok(got.deletes.includes(firstVideo), 'o anterior também sai ao parar de compartilhar');
     // a Vercel recusando a chave: erro claro, sem link
     blob.removeAllListeners('request');
     blob.on('request', (req, res) => {

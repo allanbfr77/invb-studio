@@ -55,12 +55,16 @@
       if (!m) return fail();
       var t = m[1];
       var BLOB = 'https://o1lskfuteqnokhmx.public.blob.vercel-storage.com/cortes/';
-      fetch(BLOB + t + '.json', { cache: 'no-store' })
-        .then(function (r) {
+      var load = function (fresh) {
+        // fresh: pede a ficha sem o cache da Vercel (o corte acabou de ser enviado de novo e o vídeo mudou)
+        return fetch(BLOB + t + '.json' + (fresh ? '?t=' + Date.now() : ''), { cache: 'no-store' }).then(function (r) {
           if (!r.ok) throw new Error();
           return r.json();
-        })
-        .then(function (i) {
+        });
+      };
+      var retried = false;
+      load(false)
+        .then(function show(i) {
           document.title = i.title + ' · Nova Vida Botafogo';
           var h = document.getElementById('t');
           h.textContent = i.title;
@@ -78,7 +82,11 @@
           dl.hidden = false;
           p.hidden = false;
           msg.hidden = true;
-          v.addEventListener('error', fail);
+          v.onerror = function () {
+            if (retried) return fail();
+            retried = true;
+            load(true).then(show).catch(fail);
+          };
         })
         .catch(fail);
     })();
