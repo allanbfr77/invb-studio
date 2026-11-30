@@ -103,7 +103,7 @@ test(
     assert.deepEqual([...got.auth], ['Bearer vercel_blob_rw_LojaTeste_segredo123']);
     assert.deepEqual([...got.store], ['LojaTeste']);
     // o vídeo vai num endereço novo a cada envio (o cache da Vercel não mostra o vídeo antigo)
-    assert.match(got.puts[0].pn, new RegExp(`^cortes/${tok}-[a-z0-9]+\\.mp4$`));
+    assert.match(got.puts[0].pn, new RegExp(`^cortes/${tok}-[a-z0-9]+/[A-Za-z0-9_-]+\\.mp4$`));
     assert.equal(got.puts[1].pn, `cortes/${tok}.json`);
     const [vid, meta] = got.puts;
     const out = require('fs')
