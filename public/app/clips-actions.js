@@ -44,7 +44,7 @@
     const postModal = (k) => {
       const m = modal(
         'Texto para publicar',
-        `<label for="po-t">Título</label><input id="po-t" value="${esc(k.post.title)}"><label for="po-d">Descrição</label><textarea id="po-d" rows="5">${esc(k.post.description)}</textarea><label for="po-h">Hashtags</label><textarea id="po-h" rows="2">${esc((k.post.hashtags || []).join(' '))}</textarea><div class="po-x"><button class="ap-btn" id="po-use">Usar como título do corte</button><button class="ap-btn" id="po-new">Gerar de novo</button></div>`,
+        `<label for="po-t">Título</label><input id="po-t" value="${esc(k.post.title)}"><label for="po-d">Legenda (a 1ª linha é o que aparece antes do "mais")</label><textarea id="po-d" rows="7">${esc(k.post.description)}</textarea><label for="po-h">Hashtags</label><textarea id="po-h" rows="2">${esc((k.post.hashtags || []).join(' '))}</textarea><div class="po-x"><button class="ap-btn pri" id="po-ig">Copiar legenda do Instagram</button><button class="ap-btn" id="po-use">Usar como título do corte</button><button class="ap-btn" id="po-new">Gerar de novo</button></div>`,
         guard(async (mm) => {
           const cur = read(mm);
           k.post = (await api(`/uploads/${c.id}/clips/${k.id}`, { method: 'PATCH', json: { post: cur } })).post;
@@ -64,6 +64,18 @@
         title: $('#po-t', mm).value.trim(),
         description: $('#po-d', mm).value.trim(),
         hashtags: $('#po-h', mm).value.trim(),
+      });
+      // Instagram: a legenda e as hashtags no fim (o título vai no vídeo, não no post)
+      $('#po-ig', m).onclick = guard(async () => {
+        const cur = read(m);
+        const txt = [cur.description, cur.hashtags].filter(Boolean).join('\n\n');
+        k.post = (await api(`/uploads/${c.id}/clips/${k.id}`, { method: 'PATCH', json: { post: cur } })).post;
+        if (navigator.clipboard)
+          await navigator.clipboard
+            .writeText(txt)
+            .then(() => toast('Legenda copiada. É só colar no Instagram.'))
+            .catch(() => dl('legenda-instagram.txt', txt));
+        else dl('legenda-instagram.txt', txt);
       });
       $('#po-use', m).onclick = guard(async () => {
         const t = $('#po-t', m).value.trim();
