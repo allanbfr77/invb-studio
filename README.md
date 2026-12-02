@@ -491,3 +491,17 @@ app. Cada análise leva de 25 a 45 segundos. Detalhes, testes e limitações em 
 - Lógica testável em `lib/`: `lines.js` (linhas curtas), `cutlist.js` (ida e volta com o Claude),
   `drive.js` (importar e enviar), `kit.js` (legenda e texto do corte), `cleanup.js` (limpeza do original), `claude.js` (IA), `autosync.js` (sincronia automática), `analyze.js`.
 - O projeto e o plano desta mudança estão em `docs/superpowers/`.
+
+## Skills do Claude Code (para quem programa o Studio)
+
+O projeto traz as skills do [HyperFrames](https://github.com/heygen-com/hyperframes) (HeyGen, código aberto,
+Apache 2.0) em `.claude/skills/`: fazer vídeo a partir de HTML/CSS/JS (vinhetas, cartelas, títulos animados,
+legendas, gráficos) e renderizar em MP4 no próprio computador. Ao abrir o Claude Code nesta pasta, elas aparecem
+sozinhas: `/hyperframes` (fazer ou editar um vídeo), `/hyperframes-cli`, `/hyperframes-registry` (uns 450 blocos
+prontos: transições, legendas, títulos), `/media-use` (música, voz, imagens), `/reverse-any-video` (refazer um vídeo de
+referência) e `/style-sampling`.
+
+- Precisam de Node.js 22.19+ e FFmpeg (os mesmos do Studio). O que usa a HeyGen (avatar, voz) pede conta; o resto é
+  grátis e local.
+- Na primeira vez, a skill pergunta se pode mandar uma nota de uso para a HeyGen; dá para dizer que não.
+- A versão instalada fica anotada em `skills-lock.json`. Para atualizar: `npx skills update -p`.
