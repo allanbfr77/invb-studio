@@ -247,7 +247,17 @@ const fakeOpenAI = (t) =>
                 chapters: [{ start: 0, title: 'Capítulo da IA', summary: 'Resumo.', tags: ['fé'] }],
                 emotions: [{ i: 0, emotion: 'Esperança' }],
               }
-            : { title: 'Título da OpenAI', description: 'Descrição.', hashtags: ['#fé'] };
+            : {
+                title: 'Título da OpenAI',
+                description: 'Descrição.',
+                hashtags: ['#fé'],
+                youtube: {
+                  title: 'Fé: título do YouTube',
+                  description: 'Descrição do YouTube.',
+                  tags: ['pregação sobre fé', 'fé'],
+                  hashtags: ['#shorts', '#fe', '#pregacao'],
+                },
+              };
         res.writeHead(200, { 'content-type': 'application/json' });
         res.end(
           JSON.stringify({

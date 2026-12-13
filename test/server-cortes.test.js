@@ -82,6 +82,36 @@ test('o texto editado pela pessoa fica salvo no corte, com hashtags normalizadas
   assert.deepEqual(c.post.hashtags, ['#fé', '#pregação', '#igreja']);
 });
 
+test('o texto do YouTube editado fica salvo junto, separado do Instagram', async (t) => {
+  const d = tmp(t);
+  seed(d, 'qqqqqqqqqqqy', {}, { clips: [clip()] });
+  const s = await boot(t, d);
+  await s.api('/uploads/qqqqqqqqqqqy/clips/m111111111111', {
+    method: 'PATCH',
+    json: {
+      post: {
+        title: 'T',
+        description: 'Legenda do Instagram.',
+        hashtags: '#Fé',
+        youtube: {
+          title: ' Título do YouTube ',
+          description: 'Desc.',
+          tags: ['#culto', 'vida cristã'],
+          hashtags: 'shorts #fe',
+        },
+      },
+    },
+  });
+  const [c] = (await s.api('/uploads/qqqqqqqqqqqy/clips')).body;
+  assert.equal(c.post.description, 'Legenda do Instagram.');
+  assert.deepEqual(c.post.youtube, {
+    title: 'Título do YouTube',
+    description: 'Desc.',
+    tags: ['culto', 'vida cristã'],
+    hashtags: ['#shorts', '#fe'],
+  });
+});
+
 test('mudar o tempo do corte descarta o texto de publicação, que era de outro trecho', async (t) => {
   const d = tmp(t);
   seed(

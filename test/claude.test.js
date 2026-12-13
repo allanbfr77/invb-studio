@@ -147,7 +147,8 @@ test('describeCut envia o texto do corte e o nome da pregação, e pede saída e
   assert.equal(req.model, MODEL);
   assert.equal(req.fallbacks, 'default');
   assert.equal(req.output_config.format.type, 'json_schema');
-  assert.deepEqual(req.output_config.format.schema.required, ['title', 'description', 'hashtags']);
+  assert.deepEqual(req.output_config.format.schema.required, ['title', 'description', 'hashtags', 'youtube']);
+  assert.deepEqual(req.output_config.format.schema.properties.youtube.required, ['title', 'description', 'tags', 'hashtags']);
   assert.match(req.messages[0].content, /Na oficina do oleiro/);
   assert.match(req.messages[0].content, /O barro se quebrou na mão do oleiro/);
   assert.match(req.messages[0].content, /45 segundos/);
@@ -166,7 +167,39 @@ test('describeCut devolve título, descrição e hashtags normalizadas', async (
     title: 'Deus não desiste de você',
     description: 'Uma palavra para quem está cansado.\n\nAssista até o fim.',
     hashtags: ['#fé', '#Pregação', '#igrejanovavida', '#abc'],
+    youtube: { title: '', description: '', tags: [], hashtags: [] },
   });
+});
+
+test('describeCut devolve o texto próprio do YouTube: título de busca, descrição, tags sem # e 3 hashtags', async () => {
+  const c = fake(
+    post({
+      title: 'Deus não desiste de você',
+      description: 'Legenda do Instagram.',
+      hashtags: ['#Fé'],
+      youtube: {
+        title: '  Ansiedade: o que Deus diz quando você está cansado  ',
+        description: 'Pregação sobre ansiedade.\n\nInscreva-se no canal.',
+        tags: ['#pregação sobre ansiedade', 'ansiedade', 'Ansiedade', 'palavra de deus para hoje', '', 'a,b'],
+        hashtags: ['shorts', '#fe', '#ansiedade', '#extra'],
+      },
+    }),
+  );
+  const r = await describeCut({ client: c, name: 'x', text: 'texto', seconds: 30 });
+  assert.deepEqual(r.youtube, {
+    title: 'Ansiedade: o que Deus diz quando você está cansado',
+    description: 'Pregação sobre ansiedade.\n\nInscreva-se no canal.',
+    tags: ['pregação sobre ansiedade', 'ansiedade', 'palavra de deus para hoje', 'a b'],
+    hashtags: ['#shorts', '#fe', '#ansiedade'],
+  });
+  assert.equal(r.description, 'Legenda do Instagram.');
+});
+
+test('youtubePost: as tags somam no máximo 500 caracteres (limite do YouTube)', () => {
+  const { youtubePost } = require('../lib/claude');
+  const r = youtubePost({ tags: Array.from({ length: 40 }, (_, i) => 'tag longa de pregação número ' + i) });
+  assert.ok(r.tags.join(',').length <= 500);
+  assert.ok(r.tags.length > 5);
 });
 
 test('describeCut limita a 5 hashtags (limite do Instagram), tira as genéricas e corta título longo', async () => {

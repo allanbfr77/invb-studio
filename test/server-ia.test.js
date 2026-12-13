@@ -157,6 +157,18 @@ test('só com a chave da OpenAI, cortes, capítulos, emoções e texto do corte 
   const p = await s.api('/uploads/bbbbbbbbbbc1/clips/m111111111111/ai/post', { json: {} });
   assert.equal(p.status, 200);
   assert.equal(p.body.post.title, 'Título da OpenAI');
+  assert.equal(p.body.post.youtube.title, 'Fé: título do YouTube');
+  assert.deepEqual(p.body.post.youtube.tags, ['pregação sobre fé', 'fé']);
+  // só o YouTube: a legenda do Instagram revisada pela pessoa fica como estava
+  await s.api('/uploads/bbbbbbbbbbc1/clips/m111111111111', {
+    method: 'PATCH',
+    json: { post: { title: 'Meu título', description: 'Minha legenda revisada.', hashtags: '#Fé' } },
+  });
+  const y = await s.api('/uploads/bbbbbbbbbbc1/clips/m111111111111/ai/post', { json: { only: 'youtube' } });
+  assert.equal(y.status, 200);
+  assert.equal(y.body.post.description, 'Minha legenda revisada.');
+  assert.equal(y.body.post.title, 'Meu título');
+  assert.equal(y.body.post.youtube.title, 'Fé: título do YouTube');
   assert.ok(
     o.seen.length >= 3 &&
       o.seen.every(

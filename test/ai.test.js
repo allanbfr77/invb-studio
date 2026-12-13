@@ -168,6 +168,7 @@ test('sugerir cortes e escrever o texto do corte aceitam qualquer IA', async () 
     title: 'Título',
     description: 'Desc.',
     hashtags: ['#fé'],
+    youtube: { title: '', description: '', tags: [], hashtags: [] },
   });
   assert.equal(seen.length, 2);
   assert.ok(

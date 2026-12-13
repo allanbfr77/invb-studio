@@ -422,7 +422,14 @@ equipe (devocional, simples e caloroso), em 4 blocos curtos: gancho com pergunta
 mensagem central numa frase, uma pergunta de reflexão e "Compartilhe essa mensagem com alguém que…" 🤍. São 5 hashtags
 (o limite do Instagram), com maiúsculas e acentos (#PalavraDeDeus): 2 das mais buscadas do conteúdo cristão que
 combinem com o trecho e 3 do tema, sem #fyp/#viral. "Copiar legenda do Instagram" copia a legenda com as hashtags no fim, pronta para colar; dá para
-ajustar, usar o título no corte ou pedir outra versão. Sem a chave, esses botões não aparecem.
+ajustar, usar o título no corte ou pedir outra versão.
+
+Na mesma janela vem o texto do **YouTube Shorts**, separado do Instagram, porque lá as pessoas acham os vídeos pela
+busca: um título que começa pela palavra-chave do tema, uma descrição com essa palavra na 1ª frase e o convite para
+se inscrever, 3 hashtags (#shorts e 2 do tema, que aparecem acima do título) e de 10 a 15 **tags** (as buscas reais do
+tema, sem #, até 500 caracteres) para o campo "Tags" do YouTube Studio. Cada campo tem o seu botão de copiar. Cortes que
+já tinham legenda ganham o botão **Gerar texto do YouTube**, que cria só essa parte e mantém a legenda do Instagram como
+está. O texto que vai para o Drive junto do corte traz as duas partes. Sem a chave, esses botões não aparecem.
 
 - O `pessoal.env` é só seu: não vai para o GitHub e não deve ser repassado junto com o `equipe.env`.
 - Cada pregação processada faz uma chamada ao Claude, cobrada na conta dona da chave, mesmo que você não

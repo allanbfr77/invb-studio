@@ -42,19 +42,41 @@
     };
     // Texto de publicação do corte (título, descrição e hashtags): dá para ajustar, copiar, usar o título no corte ou pedir outro.
     const postModal = (k) => {
+      const yt = (p) => (p && p.youtube) || { title: '', description: '', tags: [], hashtags: [] };
+      const y0 = yt(k.post);
       const m = modal(
         'Texto para publicar',
-        `<label for="po-t">Título</label><input id="po-t" value="${esc(k.post.title)}"><label for="po-d">Legenda (a 1ª linha é o que aparece antes do "mais")</label><textarea id="po-d" rows="7">${esc(k.post.description)}</textarea><label for="po-h">Hashtags</label><textarea id="po-h" rows="2">${esc((k.post.hashtags || []).join(' '))}</textarea><div class="po-x"><button class="ap-btn pri" id="po-ig">Copiar legenda do Instagram</button><button class="ap-btn" id="po-use">Usar como título do corte</button><button class="ap-btn" id="po-new">Gerar de novo</button></div>`,
+        `<label for="po-t">Título do corte</label><input id="po-t" value="${esc(k.post.title)}">` +
+          `<div class="po-sec">Instagram</div>` +
+          `<label for="po-d">Legenda (a 1ª linha é o que aparece antes do "mais")</label><textarea id="po-d" rows="7">${esc(k.post.description)}</textarea>` +
+          `<label for="po-h">Hashtags (até 5)</label><textarea id="po-h" rows="2">${esc((k.post.hashtags || []).join(' '))}</textarea>` +
+          `<div class="po-x"><button class="ap-btn pri" id="po-ig">Copiar legenda do Instagram</button></div>` +
+          `<div class="po-sec">YouTube Shorts</div>` +
+          `<div id="po-yt-empty" class="po-note"${y0.title ? ' hidden' : ''}>Este corte ainda não tem o texto do YouTube. <button class="ap-btn" id="po-yt-gen">Gerar texto do YouTube</button></div>` +
+          `<div id="po-yt"${y0.title ? '' : ' hidden'}>` +
+          `<label for="po-yt-t">Título (para a busca do YouTube)</label><input id="po-yt-t" value="${esc(y0.title)}">` +
+          `<label for="po-yt-d">Descrição</label><textarea id="po-yt-d" rows="5">${esc(y0.description)}</textarea>` +
+          `<label for="po-yt-h">Hashtags (as 3 aparecem acima do título)</label><input id="po-yt-h" value="${esc((y0.hashtags || []).join(' '))}">` +
+          `<label for="po-yt-g">Tags (campo "Tags" do YouTube Studio, separadas por vírgula)</label><textarea id="po-yt-g" rows="3">${esc((y0.tags || []).join(', '))}</textarea>` +
+          `<div class="po-x"><button class="ap-btn" id="po-yt-ct">Copiar título</button><button class="ap-btn" id="po-yt-cd">Copiar descrição</button><button class="ap-btn" id="po-yt-cg">Copiar tags</button></div></div>` +
+          `<div class="po-x po-end"><button class="ap-btn" id="po-use">Usar como título do corte</button><button class="ap-btn" id="po-new">Gerar tudo de novo</button></div>`,
         guard(async (mm) => {
           const cur = read(mm);
-          k.post = (await api(`/uploads/${c.id}/clips/${k.id}`, { method: 'PATCH', json: { post: cur } })).post;
-          const all = [cur.title, cur.description, cur.hashtags].filter(Boolean).join('\n\n');
-          if (navigator.clipboard)
-            await navigator.clipboard
-              .writeText(all)
-              .then(() => toast('Texto copiado.'))
-              .catch(() => dl('texto-do-corte.txt', all));
-          else dl('texto-do-corte.txt', all);
+          k.post = await save(cur);
+          const y = cur.youtube;
+          const all = [
+            'INSTAGRAM',
+            cur.description,
+            cur.hashtags,
+            '',
+            'YOUTUBE',
+            y.title,
+            [y.description, y.hashtags].filter(Boolean).join('\n\n'),
+            y.tags ? 'Tags: ' + y.tags : '',
+          ]
+            .filter((x, i) => x || i === 3)
+            .join('\n\n');
+          await copy(all, 'Texto copiado.', 'texto-do-corte.txt');
           draw();
         }),
         'Copiar tudo',
@@ -64,19 +86,82 @@
         title: $('#po-t', mm).value.trim(),
         description: $('#po-d', mm).value.trim(),
         hashtags: $('#po-h', mm).value.trim(),
+        youtube: {
+          title: $('#po-yt-t', mm).value.trim(),
+          description: $('#po-yt-d', mm).value.trim(),
+          hashtags: $('#po-yt-h', mm).value.trim(),
+          tags: $('#po-yt-g', mm).value.trim(),
+        },
       });
-      // Instagram: a legenda e as hashtags no fim (o título vai no vídeo, não no post)
-      $('#po-ig', m).onclick = guard(async () => {
-        const cur = read(m);
-        const txt = [cur.description, cur.hashtags].filter(Boolean).join('\n\n');
-        k.post = (await api(`/uploads/${c.id}/clips/${k.id}`, { method: 'PATCH', json: { post: cur } })).post;
+      // envia o que está na tela (com as tags do YouTube em lista) e guarda o que o servidor devolveu
+      const save = async (cur) => {
+        const y = cur.youtube;
+        const has = y.title || y.description || y.tags;
+        const json = {
+          post: {
+            ...cur,
+            youtube: has
+              ? {
+                  ...y,
+                  tags: y.tags
+                    .split(',')
+                    .map((s) => s.trim())
+                    .filter(Boolean),
+                }
+              : undefined,
+          },
+        };
+        return (await api(`/uploads/${c.id}/clips/${k.id}`, { method: 'PATCH', json })).post;
+      };
+      const copy = async (txt, ok, file) => {
         if (navigator.clipboard)
           await navigator.clipboard
             .writeText(txt)
-            .then(() => toast('Legenda copiada. É só colar no Instagram.'))
-            .catch(() => dl('legenda-instagram.txt', txt));
-        else dl('legenda-instagram.txt', txt);
+            .then(() => toast(ok))
+            .catch(() => dl(file, txt));
+        else dl(file, txt);
+      };
+      const fill = (p) => {
+        const y = yt(p);
+        $('#po-t', m).value = p.title;
+        $('#po-d', m).value = p.description;
+        $('#po-h', m).value = (p.hashtags || []).join(' ');
+        $('#po-yt-t', m).value = y.title;
+        $('#po-yt-d', m).value = y.description;
+        $('#po-yt-h', m).value = (y.hashtags || []).join(' ');
+        $('#po-yt-g', m).value = (y.tags || []).join(', ');
+        $('#po-yt', m).hidden = !y.title;
+        $('#po-yt-empty', m).hidden = !!y.title;
+      };
+      // Instagram: a legenda e as hashtags no fim (o título vai no vídeo, não no post)
+      $('#po-ig', m).onclick = guard(async () => {
+        const cur = read(m);
+        k.post = await save(cur);
+        await copy(
+          [cur.description, cur.hashtags].filter(Boolean).join('\n\n'),
+          'Legenda copiada. É só colar no Instagram.',
+          'legenda-instagram.txt',
+        );
       });
+      // YouTube: cada campo vai num lugar diferente do YouTube Studio, então cada um tem seu botão
+      const ytCopy = (what) =>
+        guard(async () => {
+          const cur = read(m);
+          k.post = await save(cur);
+          const y = cur.youtube;
+          if (what === 't') await copy(y.title, 'Título copiado. Cole no título do YouTube.', 'titulo-youtube.txt');
+          if (what === 'd')
+            await copy(
+              [y.description, y.hashtags].filter(Boolean).join('\n\n'),
+              'Descrição copiada. Cole na descrição do YouTube.',
+              'descricao-youtube.txt',
+            );
+          if (what === 'g')
+            await copy(y.tags, 'Tags copiadas. Cole no campo "Tags" do YouTube Studio.', 'tags-youtube.txt');
+        });
+      $('#po-yt-ct', m).onclick = ytCopy('t');
+      $('#po-yt-cd', m).onclick = ytCopy('d');
+      $('#po-yt-cg', m).onclick = ytCopy('g');
       $('#po-use', m).onclick = guard(async () => {
         const t = $('#po-t', m).value.trim();
         if (!t) return;
@@ -85,21 +170,23 @@
         draw();
         toast('Título do corte atualizado.');
       });
-      $('#po-new', m).onclick = guard(async (e) => {
-        const btn = e.currentTarget;
-        btn.disabled = true;
-        btn.textContent = 'Escrevendo…';
-        try {
-          k.post = (await api(`/uploads/${c.id}/clips/${k.id}/ai/post`, { json: {} })).post;
-          $('#po-t', m).value = k.post.title;
-          $('#po-d', m).value = k.post.description;
-          $('#po-h', m).value = (k.post.hashtags || []).join(' ');
-          draw();
-        } finally {
-          btn.disabled = false;
-          btn.textContent = 'Gerar de novo';
-        }
-      });
+      const regen = (only, label) =>
+        guard(async (e) => {
+          const btn = e.currentTarget;
+          btn.disabled = true;
+          btn.textContent = 'Escrevendo…';
+          try {
+            if (only) await save(read(m)); // guarda o que já foi revisado no Instagram antes de pedir o YouTube
+            k.post = (await api(`/uploads/${c.id}/clips/${k.id}/ai/post`, { json: only ? { only } : {} })).post;
+            fill(k.post);
+            draw();
+          } finally {
+            btn.disabled = false;
+            btn.textContent = label;
+          }
+        });
+      $('#po-yt-gen', m).onclick = regen('youtube', 'Gerar texto do YouTube');
+      $('#po-new', m).onclick = regen('', 'Gerar tudo de novo');
     };
     // A IA falhou nos cortes automáticos: pede de novo e espera o resultado (os cortes criados à mão não são tocados).
     if ($('#ai-retry'))

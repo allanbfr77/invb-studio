@@ -77,3 +77,27 @@ test('texto do corte: com o texto da IA, e sem ele avisa como conseguir', () => 
   assert.match(b, /1:01:40 a 1:03:10/);
   assert.match(b, /Gerar texto/);
 });
+
+test('texto do corte: o do YouTube vem numa parte própria, com título, descrição, hashtags e tags', () => {
+  const a = kitText({
+    sermon: 'Culto',
+    seconds: 30,
+    clip: {
+      title: 'Fiel',
+      start: 0,
+      end: 30,
+      post: {
+        title: 'Deus é fiel',
+        description: 'Legenda.',
+        hashtags: ['#Fé'],
+        youtube: {
+          title: 'Fé: Deus é fiel',
+          description: 'Desc.',
+          tags: ['fé', 'culto'],
+          hashtags: ['#shorts', '#fe'],
+        },
+      },
+    },
+  });
+  assert.match(a, /--- YouTube ---\n\nTítulo: Fé: Deus é fiel\n\nDesc\.\n\n#shorts #fe\n\nTags: fé, culto/);
+});

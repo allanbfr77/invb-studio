@@ -317,6 +317,10 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:v
 
 /* Texto de publicação do corte */
 .po-x{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.po-sec{margin:20px 0 4px;padding-top:14px;border-top:1px solid var(--border,rgba(127,127,127,.25));font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase;opacity:.8}
+.po-note{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;opacity:.85;margin:6px 0}
+.po-end{margin-top:18px}
+.po-note[hidden],#po-yt[hidden]{display:none}
 .cut .bt .ap-btn.has{border-color:var(--primary);color:var(--primary)}
 
 /* Capa do vídeo nos cartões de envio */
