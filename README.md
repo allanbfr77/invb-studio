@@ -417,11 +417,13 @@ motivo com o botão **Tentar de novo com IA**. A aba **Manuais** guarda só os c
 
 A página **Cortes** ganha também o botão **✨ Sugerir cortes com IA**: o Claude lê a transcrição e
 acrescenta mais cortes à aba Automáticos, cada um com título, nota e o motivo da escolha. Cada corte ganha também o botão
-**✨ Legenda**, que escreve a legenda do Instagram a partir do que foi dito naquele trecho, no tom aprovado pela
-equipe (devocional, simples e caloroso), em 4 blocos curtos: gancho com pergunta (o que aparece antes do "mais"), a
-mensagem central numa frase, uma pergunta de reflexão e "Compartilhe essa mensagem com alguém que…" 🤍. São 5 hashtags
-(o limite do Instagram), com maiúsculas e acentos (#PalavraDeDeus): 2 das mais buscadas do conteúdo cristão que
-combinem com o trecho e 3 do tema, sem #fyp/#viral. "Copiar legenda do Instagram" copia a legenda com as hashtags no fim, pronta para colar; dá para
+**✨ Legenda**, que escreve a legenda do Instagram a partir do que foi dito naquele trecho, no modelo aprovado pela
+equipe. Ela sempre abre com o convite "Esse vídeo falou com você? Te esperamos no culto de [dia], às [horário]! 🙏"
+(a equipe troca [dia] e [horário] pelo culto certo; o app avisa ao copiar se ainda estiverem lá) e segue com a pergunta
+ou verdade central (🤔), a mensagem do pregador com 🙌 e o versículo entre parênteses quando ele foi citado, e
+"Compartilhe com alguém que precisa…" 🤍. São 5 hashtags (o limite do Instagram), em minúsculas e com acentos
+(#palavradedeus, #fé): 2 das mais buscadas do conteúdo cristão e 3 do tema, sem #fyp/#viral. "Copiar legenda do
+Instagram" copia a legenda com as hashtags no fim, pronta para colar; dá para
 ajustar, usar o título no corte ou pedir outra versão.
 
 Na mesma janela vem o texto do **YouTube Shorts**, separado do Instagram, porque lá as pessoas acham os vídeos pela

@@ -126,7 +126,7 @@ test('aiAvailable: só com chave', () => {
 });
 
 // --- título, descrição e hashtags de um corte ---
-const { describeCut } = require('../lib/claude');
+const { describeCut, INVITE } = require('../lib/claude');
 const post = (o) => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(o) }] });
 
 test('describeCut envia o texto do corte e o nome da pregação, e pede saída estruturada', async () => {
@@ -165,8 +165,8 @@ test('describeCut devolve título, descrição e hashtags normalizadas', async (
   const r = await describeCut({ client: c, name: 'x', text: 'texto do corte', seconds: 30 });
   assert.deepEqual(r, {
     title: 'Deus não desiste de você',
-    description: 'Uma palavra para quem está cansado.\n\nAssista até o fim.',
-    hashtags: ['#fé', '#Pregação', '#igrejanovavida', '#abc'],
+    description: INVITE + '\n\nUma palavra para quem está cansado.\n\nAssista até o fim.',
+    hashtags: ['#fé', '#pregação', '#igrejanovavida', '#abc'],
     youtube: { title: '', description: '', tags: [], hashtags: [] },
   });
 });
@@ -192,7 +192,21 @@ test('describeCut devolve o texto próprio do YouTube: título de busca, descri�
     tags: ['pregação sobre ansiedade', 'ansiedade', 'palavra de deus para hoje', 'a b'],
     hashtags: ['#shorts', '#fe', '#ansiedade'],
   });
-  assert.equal(r.description, 'Legenda do Instagram.');
+  assert.equal(r.description, INVITE + '\n\nLegenda do Instagram.');
+});
+
+test('describeCut: a legenda do Instagram sempre abre com o convite para o culto, com [dia] e [horário] para completar', async () => {
+  const c = fake(
+    post({
+      title: 't',
+      description: 'Esse vídeo falou com você? Te esperamos no culto de domingo, às 10h! 🙏\n\nDeus não te fez para a derrota. 🙌',
+      hashtags: ['#Fé', '#Vitória'],
+    }),
+  );
+  const r = await describeCut({ client: c, name: 'x', text: 'texto', seconds: 30 });
+  assert.equal(INVITE, 'Esse vídeo falou com você? Te esperamos no culto de [dia], às [horário]! 🙏');
+  assert.equal(r.description, INVITE + '\n\nDeus não te fez para a derrota. 🙌');
+  assert.deepEqual(r.hashtags, ['#fé', '#vitória']);
 });
 
 test('youtubePost: as tags somam no máximo 500 caracteres (limite do YouTube)', () => {

@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { pickProvider } = require('../lib/ai');
 const { askOpenAI } = require('../lib/openai');
 const { analyze } = require('../lib/analyze');
-const { suggestCuts, describeCut } = require('../lib/claude');
+const { suggestCuts, describeCut, INVITE } = require('../lib/claude');
 
 const cfg = (o) => ({
   anthropicKey: '',
@@ -166,7 +166,7 @@ test('sugerir cortes e escrever o texto do corte aceitam qualquer IA', async () 
   ]);
   assert.deepEqual(await describeCut({ ask, name: 'x', text: 'texto', seconds: 30 }), {
     title: 'Título',
-    description: 'Desc.',
+    description: INVITE + '\n\nDesc.',
     hashtags: ['#fé'],
     youtube: { title: '', description: '', tags: [], hashtags: [] },
   });

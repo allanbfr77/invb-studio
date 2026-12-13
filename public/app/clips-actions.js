@@ -48,7 +48,7 @@
         'Texto para publicar',
         `<label for="po-t">Título do corte</label><input id="po-t" value="${esc(k.post.title)}">` +
           `<div class="po-sec">Instagram</div>` +
-          `<label for="po-d">Legenda (a 1ª linha é o que aparece antes do "mais")</label><textarea id="po-d" rows="7">${esc(k.post.description)}</textarea>` +
+          `<label for="po-d">Legenda (troque [dia] e [horário] pelo culto certo antes de publicar)</label><textarea id="po-d" rows="7">${esc(k.post.description)}</textarea>` +
           `<label for="po-h">Hashtags (até 5)</label><textarea id="po-h" rows="2">${esc((k.post.hashtags || []).join(' '))}</textarea>` +
           `<div class="po-x"><button class="ap-btn pri" id="po-ig">Copiar legenda do Instagram</button></div>` +
           `<div class="po-sec">YouTube Shorts</div>` +
@@ -139,7 +139,9 @@
         k.post = await save(cur);
         await copy(
           [cur.description, cur.hashtags].filter(Boolean).join('\n\n'),
-          'Legenda copiada. É só colar no Instagram.',
+          /\[(dia|horário)\]/i.test(cur.description)
+            ? 'Legenda copiada, mas ainda está com [dia] e [horário]: complete antes de publicar.'
+            : 'Legenda copiada. É só colar no Instagram.',
           'legenda-instagram.txt',
         );
       });
