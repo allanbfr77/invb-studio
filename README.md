@@ -381,6 +381,8 @@ Feita uma vez, por uma pessoa. O resultado é o arquivo `install/equipe.env`
 
 1. **Senha do app:** escolha uma com pelo menos 10 caracteres (`INVB_PASSWORD`).
 2. **Transcrição:** crie uma chave gratuita em https://console.groq.com/keys (`GROQ_API_KEY`).
+   Para não ficar parado quando ela bater no limite, coloque uma chave reserva de outra conta em
+   `GROQ_API_KEY_RESERVA` (e, se quiser, `GROQ_API_KEY_RESERVA_2`…): o app troca para ela na hora.
 3. **Pasta dos cortes:** crie a pasta no Drive, compartilhe com a equipe como **Editor** e copie o
    final do link (`https://drive.google.com/drive/folders/ESTE_TRECHO`) para `DRIVE_CUTS_FOLDER_ID`.
 4. **Login do Google** (https://console.cloud.google.com):
