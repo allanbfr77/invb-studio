@@ -7,4 +7,5 @@ install/equipe.env
 install/pessoal.env
 .venv-voz/
 .venv-sync/
+.venv-whisper/
 models/

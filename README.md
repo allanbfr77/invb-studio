@@ -440,6 +440,17 @@ está. O texto que vai para o Drive junto do corte traz as duas partes. Sem a ch
   use os cortes. Cada "Sugerir cortes", "Gerar texto" e "Tentar de novo" é outra chamada. O modelo usado é o Claude Opus 5.5.
 - A transcrição da pregação é enviada à API da Anthropic para ser analisada.
 
+## Transcrição Local rápida no Mac com chip M (opcional)
+
+A transcrição **Local** roda no próprio computador, sem limite de uso. No Mac com chip M (M1, M2, M3...), ela pode
+usar a GPU do chip (mlx-whisper), o que a deixa várias vezes mais rápida que a versão só de CPU. Assim ela serve de
+reserva de verdade quando a Groq estiver no limite.
+
+Para instalar, rode uma vez, com dois cliques: `install/instalar-transcricao-local.command`. Ele baixa cerca de
+1,6 GB para a pasta `.venv-whisper` do projeto (modelo `whisper-large-v3-turbo`; `WHISPER_MLX_MODEL` troca).
+Depois feche e abra o app e escolha **Local** na transcrição. Se a pasta não existir, o Local continua usando o
+faster-whisper, como antes.
+
 ## Remover música (opcional, por computador)
 
 No editor do corte, na seção **Áudio**, a chave **Remover música** usa um modelo de IA que separa a voz da
