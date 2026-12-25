@@ -49,6 +49,20 @@ else
   fi
 fi
 
+# O Homebrew às vezes atualiza uma biblioteca (x265, por exemplo) sem atualizar o ffmpeg que depende dela. O ffmpeg
+# continua instalado, mas não abre ("Library not loaded"). Reinstalar baixa a versão que combina com a biblioteca nova.
+if command -v brew >/dev/null 2>&1; then
+  for f in ffmpeg ffmpeg-full; do
+    bin="$(brew --prefix)/opt/$f/bin/ffmpeg"
+    if [ -x "$bin" ] && ! "$bin" -version >/dev/null 2>&1; then
+      echo "O $f parou de abrir depois de uma atualização do Homebrew. Consertando (pode levar alguns minutos)..."
+      brew update >/dev/null 2>&1
+      brew reinstall "$f" >/dev/null 2>&1
+      if "$bin" -version >/dev/null 2>&1; then echo "$f consertado."; else echo "Não consegui consertar o $f. No Terminal, rode: brew update && brew upgrade && brew reinstall $f"; fi
+    fi
+  done
+fi
+
 # Legenda no vídeo exportado precisa do ffmpeg com a libass. Desde jan/2026 o "ffmpeg" do Homebrew vem enxuto, sem
 # ela; a versão completa é o "ffmpeg-full" (instalado à parte; o Studio encontra sozinho).
 if command -v ffmpeg >/dev/null 2>&1 && ! ffmpeg -hide_banner -filters 2>/dev/null | grep -q " subtitles "; then
